@@ -10,6 +10,10 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-branch-status'
     const SLOT_ID = 'dsh-branch-status'
     const ENDPOINT = '/dsh-branch-status/status'
+    const BRANCHES_ENDPOINT = '/dsh-branch-status/branches'
+    const CHANGES_ENDPOINT = '/dsh-branch-status/changes'
+    const DIFF_ENDPOINT = '/dsh-branch-status/diff'
+    const WORKTREE_ENDPOINT = '/dsh-branch-status/worktree'
     const POLL_MS = 15000
     const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
 
@@ -48,7 +52,7 @@ window.__ModuleLoader__.load({
       'popover.worktreeTitle': '此目录是链接到主仓库的 Git 工作树。',
       'popover.detachedBadge': '游离 HEAD',
       'popover.detachedNote': 'HEAD 未指向任何分支。',
-      'popover.note': '只读 · 不会切换分支',
+      'popover.note': '详情只读 · 新建工作树会创建独立检出',
       'popover.refresh': '刷新',
       'popover.refreshing': '刷新中…',
       'popover.copy': '复制分支名',
@@ -67,6 +71,48 @@ window.__ModuleLoader__.load({
       'error.network': '无法连接 DSH 服务。',
       'error.session': '会话尚未就绪，请稍后重试。',
       'error.auth': '登录状态已失效，请重新连接。',
+      'details.viewChanges': '查看改动…',
+      'details.newWorktree': '新建工作树…',
+      'notice.worktreeCreated': '已创建并进入工作树 {branch}',
+      'changes.title': '工作区改动',
+      'changes.loading': '正在读取改动…',
+      'changes.empty': '没有改动',
+      'changes.back': '返回',
+      'changes.retry': '重试',
+      'changes.note': '只读 · 不会暂存、丢弃或还原文件',
+      'changes.truncated': '改动太多，仅列出前 {count} 个文件。',
+      'changes.fileCount': '{count} 个改动文件',
+      'diff.title': '文件差异',
+      'diff.loading': '正在读取差异…',
+      'diff.empty': '没有可显示的文本差异（可能是二进制文件或仅权限变化）。',
+      'diff.truncated': '差异较大，仅显示前一部分内容。',
+      'diff.binary': '二进制文件，Git 不显示具体内容。',
+      'diff.readOnlyNote': '只读预览',
+      'diff.errorTitle': '无法读取这个文件的差异',
+      'worktree.title': '新建工作树',
+      'worktree.baseLabel': '基分支',
+      'worktree.baseHead': '当前 HEAD（{label}）',
+      'worktree.localGroup': '本地分支',
+      'worktree.remoteGroup': '远端分支（会先拉取）',
+      'worktree.nameLabel': '新分支名',
+      'worktree.namePlaceholder': '留空自动生成（dsh-…）',
+      'worktree.hint': '默认会在仓库的 .agents/worktrees/ 下创建独立检出；原检出的未提交改动不会带过去。选择远端分支时会先拉取它。',
+      'worktree.create': '创建工作树',
+      'worktree.creating': '正在创建工作树…',
+      'worktree.creatingHint': '这可能需要一点时间，请保持页面打开。',
+      'worktree.cancel': '取消',
+      'worktree.loadingBranches': '正在读取分支…',
+      'worktree.branchesError': '无法读取分支列表',
+      'worktree.retry': '重试',
+      'worktree.noCommit': '当前仓库尚无提交，无法新建工作树。',
+      'worktree.error.invalid': '分支名无效，请使用合法的 Git 分支名。',
+      'worktree.error.exists': '该分支或工作树目录已存在，请换一个分支名。',
+      'worktree.error.locked': '目标工作树被锁定，无法创建工作树。',
+      'worktree.error.unavailable': '当前 DSH 没有可用的工作树服务。请启用 dsh-experimental-tool-worktree。',
+      'worktree.error.timeout': '创建工作树超时。',
+      'worktree.error.agent': '会话尚未就绪，请稍后再试。',
+      'worktree.error.command': 'Git 操作失败：{message}',
+      'worktree.error.generic': '创建工作树失败。',
     }
 
     const en = {
@@ -104,7 +150,7 @@ window.__ModuleLoader__.load({
       'popover.worktreeTitle': 'This directory is a Git worktree linked to a main repository.',
       'popover.detachedBadge': 'Detached HEAD',
       'popover.detachedNote': 'HEAD does not point to a branch.',
-      'popover.note': 'Read-only · never switches branches',
+      'popover.note': 'Details are read-only · worktree creation makes a separate checkout',
       'popover.refresh': 'Refresh',
       'popover.refreshing': 'Refreshing…',
       'popover.copy': 'Copy branch',
@@ -123,6 +169,48 @@ window.__ModuleLoader__.load({
       'error.network': 'Cannot reach the DSH service.',
       'error.session': 'The session is not ready yet. Please retry shortly.',
       'error.auth': 'Your sign-in has expired. Reconnect and try again.',
+      'details.viewChanges': 'View changes…',
+      'details.newWorktree': 'New worktree…',
+      'notice.worktreeCreated': 'Created and entered worktree {branch}',
+      'changes.title': 'Working tree changes',
+      'changes.loading': 'Reading changes…',
+      'changes.empty': 'No changes',
+      'changes.back': 'Back',
+      'changes.retry': 'Retry',
+      'changes.note': 'Read-only · nothing is staged, discarded, or restored',
+      'changes.truncated': 'Too many changes; only the first {count} files are listed.',
+      'changes.fileCount': '{count} changed files',
+      'diff.title': 'File diff',
+      'diff.loading': 'Reading diff…',
+      'diff.empty': 'No textual diff to show (it may be binary or a mode-only change).',
+      'diff.truncated': 'Large diff; only part of it is shown.',
+      'diff.binary': 'Binary file; Git does not show its contents.',
+      'diff.readOnlyNote': 'Read-only preview',
+      'diff.errorTitle': 'Cannot read the diff for this file',
+      'worktree.title': 'New worktree',
+      'worktree.baseLabel': 'Base branch',
+      'worktree.baseHead': 'Current HEAD ({label})',
+      'worktree.localGroup': 'Local branches',
+      'worktree.remoteGroup': 'Remote branches (fetched first)',
+      'worktree.nameLabel': 'New branch name',
+      'worktree.namePlaceholder': 'Leave empty to generate one (dsh-…)',
+      'worktree.hint': "Defaults to a separate checkout under the repo's .agents/worktrees/; uncommitted changes stay in the original checkout. A remote base is fetched first.",
+      'worktree.create': 'Create worktree',
+      'worktree.creating': 'Creating worktree…',
+      'worktree.creatingHint': 'This may take a moment. Keep this page open.',
+      'worktree.cancel': 'Cancel',
+      'worktree.loadingBranches': 'Reading branches…',
+      'worktree.branchesError': 'Cannot read the branch list',
+      'worktree.retry': 'Retry',
+      'worktree.noCommit': 'This repository has no commits yet, so a worktree cannot be created.',
+      'worktree.error.invalid': 'Invalid branch name. Use a valid Git branch name.',
+      'worktree.error.exists': 'That branch or worktree directory already exists. Choose another branch name.',
+      'worktree.error.locked': 'The target worktree is locked and cannot be created.',
+      'worktree.error.unavailable': 'No DSH worktree service is available. Enable dsh-experimental-tool-worktree.',
+      'worktree.error.timeout': 'Creating the worktree timed out.',
+      'worktree.error.agent': 'The session is not ready yet. Please retry shortly.',
+      'worktree.error.command': 'Git failed: {message}',
+      'worktree.error.generic': 'Could not create the worktree.',
     }
 
     const CSS = `
@@ -264,6 +352,123 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary);
 }
 .dbs-btn:disabled { opacity: 0.5; cursor: default; }
+.dbs-linkbtn {
+  align-self: flex-start; margin: 1px 0 0; padding: 0; border: 0; background: transparent;
+  color: var(--dsw-alias-brand-primary); font-family: inherit; font-size: 12px; font-weight: 500;
+  line-height: 18px; cursor: pointer; white-space: nowrap;
+}
+.dbs-linkbtn:hover { text-decoration: underline; }
+.dbs-widebtn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+  width: 100%; margin-top: 10px; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12.5px; font-weight: 500;
+  line-height: 20px; cursor: pointer; white-space: nowrap;
+}
+.dbs-widebtn:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  border-color: var(--dsw-alias-border-l2);
+}
+.dbs-widebtn:disabled { opacity: 0.55; cursor: default; }
+.dbs-notice {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 8px 10px;
+  border-radius: 8px; color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent);
+  font-size: 12px; line-height: 17px; overflow-wrap: anywhere;
+}
+.dbs-subhead { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+.dbs-back {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--dsw-alias-label-secondary); cursor: pointer; font-family: inherit; font-size: 16px; line-height: 1;
+}
+.dbs-back:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+.dbs-back:disabled { opacity: 0.45; cursor: default; }
+.dbs-subtitle {
+  min-width: 0; font-size: 13px; font-weight: 600; line-height: 20px;
+  color: var(--dsw-alias-label-primary); overflow-wrap: anywhere;
+}
+.dbs-subbody { margin-top: 10px; }
+.dbs-state {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 12px 0 2px; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 18px;
+}
+.dbs-state-row { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dbs-error-text { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+.dbs-filelist { display: flex; flex-direction: column; margin-top: 2px; }
+.dbs-file {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; box-sizing: border-box;
+  padding: 7px 2px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 55%, transparent);
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.dbs-file:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); }
+.dbs-file-status {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 5px; font-family: ${MONO}; font-size: 11px; font-weight: 600;
+  line-height: 18px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  color: var(--dsw-alias-label-secondary);
+}
+.dbs-file-status.dbs-tone-mod { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent); }
+.dbs-file-status.dbs-tone-add { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 13%, transparent); }
+.dbs-file-status.dbs-tone-del { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent); }
+.dbs-file-status.dbs-tone-ren { color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent); }
+.dbs-file-status.dbs-tone-conflict { color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); }
+.dbs-file-path {
+  min-width: 0; flex: 1; font-family: ${MONO}; font-size: 11.5px; line-height: 17px;
+  color: var(--dsw-alias-label-primary); overflow-wrap: anywhere;
+}
+.dbs-file-orig { display: block; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 15px; }
+.dbs-file-chevron { flex: none; color: var(--dsw-alias-label-tertiary); font-size: 13px; line-height: 17px; }
+.dbs-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.dbs-field { display: flex; flex-direction: column; gap: 4px; }
+.dbs-field-label { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; line-height: 17px; }
+.dbs-select, .dbs-input {
+  box-sizing: border-box; width: 100%; height: 32px; padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px;
+  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12.5px; line-height: 30px;
+}
+.dbs-input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dbs-select:disabled, .dbs-input:disabled { opacity: 0.55; cursor: default; }
+.dbs-select option, .dbs-select optgroup {
+  background-color: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+}
+.dbs-form-hint { color: var(--dsw-alias-label-tertiary); font-size: 11.5px; line-height: 17px; overflow-wrap: anywhere; }
+.dbs-form-error {
+  padding: 7px 9px; border-radius: 7px; font-size: 12px; line-height: 17px; overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+}
+.dbs-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+.dbs-primary {
+  height: 30px; padding: 0 12px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+  color: var(--dsw-alias-brand-primary); font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 28px;
+}
+.dbs-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent); }
+.dbs-primary:disabled { opacity: 0.55; cursor: default; }
+.dbs-trigger:focus-visible, .dbs-close:focus-visible, .dbs-btn:focus-visible, .dbs-linkbtn:focus-visible,
+.dbs-widebtn:focus-visible, .dbs-back:focus-visible, .dbs-file:focus-visible, .dbs-primary:focus-visible,
+.dbs-select:focus-visible, .dbs-input:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px;
+}
+.dbs-diff {
+  box-sizing: border-box; width: 100%; margin: 10px 0 0; padding: 8px 10px;
+  max-height: 280px; overflow: auto; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 70%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  color: var(--dsw-alias-label-secondary); font-family: ${MONO}; font-size: 11px; line-height: 16.5px;
+  white-space: pre; tab-size: 4;
+}
+.dbs-diff-add { color: var(--dsw-alias-state-success-primary); }
+.dbs-diff-del { color: var(--dsw-alias-state-error-primary); }
+.dbs-diff-hunk { color: var(--dsw-alias-brand-primary); }
+.dbs-diff-meta { color: var(--dsw-alias-label-tertiary); }
 @media (prefers-reduced-motion: reduce) {
   .dbs-spinner, .dbs-popover, .dbs-loading { animation: none; }
   .dbs-chevron { transition: none; }
@@ -273,6 +478,11 @@ window.__ModuleLoader__.load({
   .dbs-close { width: 36px; height: 36px; }
   .dbs-btn { height: 36px; padding: 0 12px; line-height: 36px; }
   .dbs-actions { gap: 8px; }
+  .dbs-back { width: 36px; height: 36px; }
+  .dbs-widebtn { min-height: 40px; }
+  .dbs-select, .dbs-input { height: 38px; line-height: 36px; }
+  .dbs-primary { height: 38px; line-height: 36px; padding: 0 14px; }
+  .dbs-file { padding: 10px 2px; }
 }
 `
 
@@ -345,6 +555,71 @@ window.__ModuleLoader__.load({
         throw error
       }
       return payload.data
+    }
+
+    /**
+     * Call one of the plugin's JSON endpoints and unwrap the `{ ok, data }` envelope.
+     * @param {string} url Same-origin endpoint URL.
+     * @param {{ method?: string, body?: string, headers?: Record<string, string>, signal?: AbortSignal }} [init] Request options.
+     * @returns {Promise<any>} The response data.
+     */
+    async function fetchJsonData(url, init = {}) {
+      const headers = { accept: 'application/json', ...(init.headers ?? {}) }
+      if (init.body !== undefined) headers['content-type'] = 'application/json'
+      const response = await fetch(url, {
+        method: init.method ?? 'GET',
+        headers,
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: init.signal,
+        ...(init.body === undefined ? {} : { body: init.body }),
+      })
+      let payload = null
+      try {
+        payload = await response.json()
+      } catch {
+        payload = null
+      }
+      if (!response.ok || payload === null || typeof payload !== 'object' || payload.ok !== true) {
+        const message = payload !== null && typeof payload === 'object' && payload.error !== undefined && typeof payload.error.message === 'string'
+          ? payload.error.message
+          : `HTTP ${response.status}`
+        const error = new Error(message)
+        error.status = response.status
+        error.code = payload !== null && typeof payload === 'object' && payload.error !== undefined ? payload.error.code : undefined
+        throw error
+      }
+      return payload.data
+    }
+
+    /** @param {string} endpoint Query endpoint. @param {string} sessionId Session id. @returns {string} URL. */
+    function sessionQuery(endpoint, sessionId) {
+      const params = new URLSearchParams()
+      params.set('sessionId', sessionId)
+      return `${endpoint}?${params.toString()}`
+    }
+
+    /** @param {string} sessionId Session id. @param {AbortSignal} signal Cancellation. @returns {Promise<object>} Branch payload. */
+    function fetchBranches(sessionId, signal) {
+      return fetchJsonData(sessionQuery(BRANCHES_ENDPOINT, sessionId), { signal })
+    }
+
+    /** @param {string} sessionId Session id. @param {AbortSignal} signal Cancellation. @returns {Promise<object>} Changes payload. */
+    function fetchChanges(sessionId, signal) {
+      return fetchJsonData(sessionQuery(CHANGES_ENDPOINT, sessionId), { signal })
+    }
+
+    /** @param {string} sessionId Session id. @param {string} path Changed file path. @param {AbortSignal} signal Cancellation. @returns {Promise<object>} Diff payload. */
+    function fetchDiff(sessionId, path, signal) {
+      const params = new URLSearchParams()
+      params.set('sessionId', sessionId)
+      params.set('path', path)
+      return fetchJsonData(`${DIFF_ENDPOINT}?${params.toString()}`, { signal })
+    }
+
+    /** @param {string} sessionId Session id. @param {{ from?: string, name?: string }} request Worktree request. @returns {Promise<object>} Created worktree. */
+    function requestWorktree(sessionId, request) {
+      return fetchJsonData(WORKTREE_ENDPOINT, { method: 'POST', body: JSON.stringify({ sessionId, ...request }) })
     }
 
     function Svg({ size, children, ...rest }) {
@@ -423,6 +698,50 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * @param {string} status Single-letter status from a changes payload.
+     * @returns {'mod' | 'add' | 'del' | 'ren' | 'conflict' | 'other'} Styling group.
+     */
+    function fileTone(status) {
+      if (status === 'M' || status === 'T') return 'mod'
+      if (status === 'A' || status === '?' || status === 'C') return 'add'
+      if (status === 'D') return 'del'
+      if (status === 'R') return 'ren'
+      if (status === 'U') return 'conflict'
+      return 'other'
+    }
+
+    /**
+     * @param {unknown} error Worktree HTTP failure.
+     * @param {(key: string, fallback: string, vars?: object) => string} tr Translator.
+     * @returns {string} Localized explanation.
+     */
+    function worktreeErrorText(error, tr) {
+      const code = error !== null && typeof error === 'object' ? error.code : undefined
+      const message = error instanceof Error
+        ? error.message
+        : error !== null && typeof error === 'object' && typeof error.message === 'string'
+          ? error.message
+          : ''
+      if (code === 'WORKTREE_INVALID_ARGUMENT' || code === 'invalid-name' || code === 'invalid-base') {
+        return tr('worktree.error.invalid', 'Invalid branch name. Use a valid Git branch name.')
+      }
+      if (code === 'WORKTREE_ALREADY_EXISTS') return tr('worktree.error.exists', 'That branch or worktree directory already exists. Choose another branch name.')
+      if (code === 'WORKTREE_LOCKED') return tr('worktree.error.locked', 'The target worktree is locked and cannot be created.')
+      if (code === 'WORKTREE_UNAVAILABLE' || code === 'worktree-unavailable') {
+        return tr('worktree.error.unavailable', 'No DSH worktree service is available. Enable dsh-experimental-tool-worktree.')
+      }
+      if (code === 'WORKTREE_TIMEOUT') return tr('worktree.error.timeout', 'Creating the worktree timed out.')
+      if (code === 'agent-unavailable' || code === 'session-not-found') {
+        return tr('worktree.error.agent', 'The session is not ready yet. Please retry shortly.')
+      }
+      if (code === 'WORKTREE_COMMAND_FAILED' || code === 'WORKTREE_OUTPUT_TOO_LARGE') {
+        return tr('worktree.error.command', 'Git failed: {message}', { message })
+      }
+      if (message !== '') return message
+      return tr('worktree.error.generic', 'Could not create the worktree.')
+    }
+
+    /**
      * Describe where a checkout lives, without repeating the repository name
      * the row already shows above it. Long locations keep their last folders
      * and stay one line; the full checkout path remains the row's tooltip.
@@ -458,6 +777,15 @@ window.__ModuleLoader__.load({
       const [open, setOpen] = useState(false)
       const [pos, setPos] = useState(null)
       const [copied, setCopied] = useState(null)
+      const [view, setView] = useState('details')
+      const [notice, setNotice] = useState(null)
+      const [changesState, setChangesState] = useState({ loading: false, data: null, error: null })
+      const [diffState, setDiffState] = useState({ loading: false, file: null, data: null, error: null })
+      const [branchesState, setBranchesState] = useState({ loading: false, data: null, error: null })
+      const [wtBase, setWtBase] = useState('')
+      const [wtName, setWtName] = useState('')
+      const [wtSubmitting, setWtSubmitting] = useState(false)
+      const [wtError, setWtError] = useState(null)
 
       const triggerRef = useRef(null)
       const popoverRef = useRef(null)
@@ -468,6 +796,9 @@ window.__ModuleLoader__.load({
       const loadRef = useRef(null)
       const infoRef = useRef(null)
       infoRef.current = info
+      const viewSeq = useRef(0)
+      const viewAbort = useRef(null)
+      const noticeTimer = useRef(null)
 
       const load = (fresh, options = {}) => {
         if (typeof loadStatus !== 'function') return
@@ -513,6 +844,159 @@ window.__ModuleLoader__.load({
       }
       loadRef.current = load
 
+      const abortViewRequest = () => {
+        viewSeq.current += 1
+        if (viewAbort.current !== null) {
+          try {
+            viewAbort.current.abort()
+          } catch {
+            // The previous subview request already settled.
+          }
+          viewAbort.current = null
+        }
+      }
+
+      const beginViewRequest = () => {
+        abortViewRequest()
+        const controller = new AbortController()
+        viewAbort.current = controller
+        return { seq: viewSeq.current, signal: controller.signal }
+      }
+
+      const clearNotice = () => {
+        if (noticeTimer.current !== null) {
+          clearTimeout(noticeTimer.current)
+          noticeTimer.current = null
+        }
+        setNotice(null)
+      }
+
+      const showNotice = (text) => {
+        if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+        setNotice(text)
+        noticeTimer.current = setTimeout(() => {
+          noticeTimer.current = null
+          if (alive.current) setNotice(null)
+        }, 7000)
+      }
+
+      const resetSubview = () => {
+        abortViewRequest()
+        if (noticeTimer.current !== null) {
+          clearTimeout(noticeTimer.current)
+          noticeTimer.current = null
+        }
+        setView('details')
+        setNotice(null)
+        setChangesState({ loading: false, data: null, error: null })
+        setDiffState({ loading: false, file: null, data: null, error: null })
+        setBranchesState({ loading: false, data: null, error: null })
+        setWtBase('')
+        setWtName('')
+        setWtSubmitting(false)
+        setWtError(null)
+      }
+
+      const loadBranchesForForm = () => {
+        const { seq, signal } = beginViewRequest()
+        setBranchesState({ loading: true, data: null, error: null })
+        fetchBranches(sessionId, signal).then(
+          (data) => {
+            if (!alive.current || seq !== viewSeq.current) return
+            setBranchesState({ loading: false, data, error: null })
+          },
+          (reason) => {
+            if (!alive.current || seq !== viewSeq.current || signal.aborted) return
+            setBranchesState({ loading: false, data: null, error: reason })
+          },
+        )
+      }
+
+      const openChangesView = () => {
+        const current = infoRef.current
+        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
+        clearNotice()
+        setView('changes')
+        setDiffState({ loading: false, file: null, data: null, error: null })
+        const { seq, signal } = beginViewRequest()
+        setChangesState({ loading: true, data: null, error: null })
+        fetchChanges(sessionId, signal).then(
+          (data) => {
+            if (!alive.current || seq !== viewSeq.current) return
+            setChangesState({ loading: false, data, error: null })
+          },
+          (reason) => {
+            if (!alive.current || seq !== viewSeq.current || signal.aborted) return
+            setChangesState({ loading: false, data: null, error: reason })
+          },
+        )
+      }
+
+      const openDiffView = (file) => {
+        if (file === null || typeof file !== 'object' || typeof file.path !== 'string') return
+        clearNotice()
+        setView('diff')
+        const { seq, signal } = beginViewRequest()
+        setDiffState({ loading: true, file, data: null, error: null })
+        fetchDiff(sessionId, file.path, signal).then(
+          (data) => {
+            if (!alive.current || seq !== viewSeq.current) return
+            setDiffState({ loading: false, file, data, error: null })
+          },
+          (reason) => {
+            if (!alive.current || seq !== viewSeq.current || signal.aborted) return
+            setDiffState({ loading: false, file, data: null, error: reason })
+          },
+        )
+      }
+
+      const openWorktreeView = () => {
+        const current = infoRef.current
+        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
+        clearNotice()
+        setView('worktree')
+        setWtBase('')
+        setWtName('')
+        setWtError(null)
+        setWtSubmitting(false)
+        setBranchesState({ loading: false, data: null, error: null })
+        loadBranchesForForm()
+      }
+
+      const submitWorktree = (event) => {
+        if (event !== undefined && event !== null && typeof event.preventDefault === 'function') event.preventDefault()
+        if (wtSubmitting) return
+        const current = infoRef.current
+        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
+        const name = wtName.trim()
+        const payload = {}
+        if (wtBase !== '') payload.from = wtBase
+        if (name !== '') payload.name = name
+        setWtSubmitting(true)
+        setWtError(null)
+        Promise.resolve()
+          .then(() => requestWorktree(sessionId, payload))
+          .then(
+            (created) => {
+              if (!alive.current) return
+              setWtSubmitting(false)
+              abortViewRequest()
+              setView('details')
+              setWtBase('')
+              setWtName('')
+              const branch = created !== null && typeof created === 'object' && typeof created.branch === 'string' && created.branch !== '' ? created.branch : name
+              clearNotice()
+              showNotice(tr('notice.worktreeCreated', 'Created and entered worktree {branch}', { branch }))
+              loadRef.current(true, { silent: true })
+            },
+            (reason) => {
+              if (!alive.current) return
+              setWtSubmitting(false)
+              setWtError(worktreeErrorText(reason, tr))
+            },
+          )
+      }
+
       // Mounted flag, plus aborting whatever request is still in flight.
       useEffect(() => {
         alive.current = true
@@ -521,6 +1005,9 @@ window.__ModuleLoader__.load({
           requestSeq.current += 1
           if (controllerRef.current !== null) controllerRef.current.abort()
           if (copiedTimer.current !== null) clearTimeout(copiedTimer.current)
+          if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+          viewSeq.current += 1
+          if (viewAbort.current !== null) viewAbort.current.abort()
         }
       }, [])
 
@@ -533,6 +1020,7 @@ window.__ModuleLoader__.load({
         setOpen(false)
         setPos(null)
         setCopied(null)
+        resetSubview()
         loadRef.current(false)
         return () => {
           // Invalidate the previous Session's in-flight result.
@@ -598,11 +1086,12 @@ window.__ModuleLoader__.load({
           }
         })
         return () => cancelAnimationFrame(frame)
-      }, [open])
+      }, [open, view])
 
       // Clear copy feedback when the popover closes.
       useEffect(() => {
         if (open) return
+        abortViewRequest()
         setCopied(null)
         if (copiedTimer.current !== null) {
           clearTimeout(copiedTimer.current)
@@ -640,7 +1129,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', update)
           window.removeEventListener('scroll', update, true)
         }
-      }, [open, info, error, refreshing])
+      }, [open, view, info, error, refreshing, notice, changesState, diffState, branchesState, wtError, wtSubmitting])
 
       const onTrigger = () => {
         if (open) {
@@ -649,6 +1138,7 @@ window.__ModuleLoader__.load({
         }
         setOpen(true)
         setCopied(null)
+        resetSubview()
         // The badge may have been resting for a while: read the checkout again.
         loadRef.current(true, { silent: true })
       }
@@ -822,6 +1312,34 @@ window.__ModuleLoader__.load({
               ? tr('popover.retry', 'Retry')
               : tr('popover.refresh', 'Refresh'),
         )
+        const goBack = () => {
+          if (view === 'worktree' && wtSubmitting) return
+          abortViewRequest()
+          if (view === 'diff') {
+            setView('changes')
+            setDiffState({ loading: false, file: null, data: null, error: null })
+          } else {
+            setView('details')
+          }
+        }
+        const backButton = h(
+          'button',
+          {
+            type: 'button',
+            className: 'dbs-back',
+            'aria-label': tr('changes.back', 'Back'),
+            title: tr('changes.back', 'Back'),
+            onClick: goBack,
+            disabled: view === 'worktree' && wtSubmitting,
+          },
+          '←',
+        )
+        const subHeader = (title) => h(
+          'div',
+          { className: 'dbs-head' },
+          h('div', { className: 'dbs-subhead' }, backButton, h('span', { className: 'dbs-subtitle' }, title)),
+          closeButton,
+        )
 
         let body
         if (git === null) {
@@ -853,9 +1371,247 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'dbs-foot' },
-              h('span', { className: 'dbs-note' }, tr('popover.note', 'Read-only · never switches branches')),
+              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · worktree creation makes a separate checkout')),
               h('div', { className: 'dbs-actions' }, refreshButton),
             ),
+          )
+        } else if (view === 'changes') {
+          const cs = changesState
+          let content
+          if (cs.loading) {
+            content = h(
+              'div',
+              { className: 'dbs-state', role: 'status' },
+              h('span', { className: 'dbs-state-row' }, h('span', { className: 'dbs-spinner', 'aria-hidden': true }), h('span', null, tr('changes.loading', 'Reading changes…'))),
+            )
+          } else if (cs.error !== null) {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, requestErrorText(cs.error, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: openChangesView }, tr('changes.retry', 'Retry')),
+            )
+          } else if (cs.data !== null && typeof cs.data === 'object' && cs.data.kind === 'changes') {
+            const files = Array.isArray(cs.data.files) ? cs.data.files : []
+            if (files.length === 0) {
+              content = h('div', { className: 'dbs-state' }, h('span', { className: 'dbs-clean' }, tr('changes.empty', 'No changes')))
+            } else {
+              content = h(
+                React.Fragment,
+                null,
+                h('div', { className: 'dbs-sub' }, tr('changes.fileCount', '{count} changed files', { count: cs.data.total ?? files.length })),
+                h(
+                  'div',
+                  { className: 'dbs-filelist' },
+                  files.map((file) => h(
+                    'button',
+                    { key: `${file.path}|${file.status}`, type: 'button', className: 'dbs-file', title: file.path, onClick: () => openDiffView(file) },
+                    h('span', { className: `dbs-file-status dbs-tone-${fileTone(file.status)}`, 'aria-hidden': 'true' }, file.status),
+                    h(
+                      'span',
+                      { className: 'dbs-file-path' },
+                      file.path,
+                      file.origPath !== null && file.origPath !== undefined
+                        ? h('span', { className: 'dbs-file-orig' }, `← ${file.origPath}`)
+                        : null,
+                    ),
+                    h('span', { className: 'dbs-file-chevron', 'aria-hidden': 'true' }, '›'),
+                  )),
+                ),
+                cs.data.truncated === true
+                  ? h('div', { className: 'dbs-form-hint' }, tr('changes.truncated', 'Too many changes; only the first {count} files are listed.', { count: files.length }))
+                  : null,
+              )
+            }
+          } else if (cs.data !== null && typeof cs.data === 'object' && cs.data.kind === 'error') {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, inspectErrorText(cs.data, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: openChangesView }, tr('changes.retry', 'Retry')),
+            )
+          } else if (cs.data !== null && typeof cs.data === 'object' && cs.data.kind === 'unsupported') {
+            content = h('div', { className: 'dbs-state' }, tr('error.unsupported', 'This session runs on a remote host; only local projects are supported.'))
+          } else {
+            content = h('div', { className: 'dbs-state' }, tr('error.generic', 'Could not read the current branch.'))
+          }
+          body = h(
+            React.Fragment,
+            null,
+            subHeader(tr('changes.title', 'Working tree changes')),
+            h('div', { className: 'dbs-subbody' }, content),
+            h('div', { className: 'dbs-foot' }, h('span', { className: 'dbs-note' }, tr('changes.note', 'Read-only · nothing is staged, discarded, or restored'))),
+          )
+        } else if (view === 'diff') {
+          const ds = diffState
+          const file = ds.file
+          let content
+          if (ds.loading) {
+            content = h(
+              'div',
+              { className: 'dbs-state', role: 'status' },
+              h('span', { className: 'dbs-state-row' }, h('span', { className: 'dbs-spinner', 'aria-hidden': true }), h('span', null, tr('diff.loading', 'Reading diff…'))),
+            )
+          } else if (ds.error !== null) {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, requestErrorText(ds.error, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: () => openDiffView(file) }, tr('changes.retry', 'Retry')),
+            )
+          } else if (ds.data !== null && typeof ds.data === 'object' && ds.data.kind === 'diff') {
+            const patch = typeof ds.data.patch === 'string' ? ds.data.patch : ''
+            if (patch === '') {
+              content = h('div', { className: 'dbs-state' }, h('span', { className: 'dbs-form-hint' }, tr('diff.empty', 'No textual diff to show (it may be binary or a mode-only change).')))
+            } else {
+              const diffLines = patch.split('\n').map((line, index) => {
+                let tone = ''
+                if (line.startsWith('@@')) tone = 'dbs-diff-hunk'
+                else if (line.startsWith('diff ') || line.startsWith('index ') || line.startsWith('--- ') || line.startsWith('+++ ')) tone = 'dbs-diff-meta'
+                else if (line.startsWith('+')) tone = 'dbs-diff-add'
+                else if (line.startsWith('-')) tone = 'dbs-diff-del'
+                return h('span', { key: index, className: tone }, `${line}\n`)
+              })
+              content = h(
+                React.Fragment,
+                null,
+                ds.data.binary === true ? h('div', { className: 'dbs-form-hint' }, tr('diff.binary', 'Binary file; Git does not show its contents.')) : null,
+                h('pre', { className: 'dbs-diff', tabIndex: 0, 'aria-label': tr('diff.title', 'File diff') }, diffLines),
+                ds.data.truncated === true ? h('div', { className: 'dbs-form-hint' }, tr('diff.truncated', 'Large diff; only part of it is shown.')) : null,
+              )
+            }
+          } else if (ds.data !== null && typeof ds.data === 'object' && ds.data.kind === 'error') {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, inspectErrorText(ds.data, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: () => openDiffView(file) }, tr('changes.retry', 'Retry')),
+            )
+          } else {
+            content = h('div', { className: 'dbs-state' }, tr('error.generic', 'Could not read the current branch.'))
+          }
+          body = h(
+            React.Fragment,
+            null,
+            subHeader(file !== null && file !== undefined ? file.path : tr('diff.title', 'File diff')),
+            h('div', { className: 'dbs-subbody' }, content),
+            h('div', { className: 'dbs-foot' }, h('span', { className: 'dbs-note' }, tr('diff.readOnlyNote', 'Read-only preview'))),
+          )
+        } else if (view === 'worktree') {
+          const bs = branchesState
+          let content
+          if (git.head === null || git.head === undefined) {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-state-row' }, h(WarningIcon, { size: 14 }), h('span', null, tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.'))),
+            )
+          } else if (bs.loading) {
+            content = h(
+              'div',
+              { className: 'dbs-state', role: 'status' },
+              h('span', { className: 'dbs-state-row' }, h('span', { className: 'dbs-spinner', 'aria-hidden': true }), h('span', null, tr('worktree.loadingBranches', 'Reading branches…'))),
+            )
+          } else if (bs.error !== null) {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, requestErrorText(bs.error, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'branches') {
+            const local = Array.isArray(bs.data.local) ? bs.data.local : []
+            const remotes = Array.isArray(bs.data.remotes) ? bs.data.remotes : []
+            const currentBranch = typeof git.branch === 'string' && git.branch !== '' ? git.branch : null
+            const headLabel = currentBranch ?? (git.shortHead ?? tr('badge.detached', 'Detached HEAD'))
+            const localOptions = local.filter(branch => branch.name !== currentBranch)
+            const options = [
+              h('option', { key: 'head', value: '' }, tr('worktree.baseHead', 'Current HEAD ({label})', { label: headLabel })),
+              localOptions.length > 0
+                ? h('optgroup', { key: 'local', label: tr('worktree.localGroup', 'Local branches') }, localOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
+                : null,
+              remotes.length > 0
+                ? h('optgroup', { key: 'remote', label: tr('worktree.remoteGroup', 'Remote branches (fetched first)') }, remotes.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
+                : null,
+            ]
+            content = h(
+              'form',
+              { className: 'dbs-form', onSubmit: submitWorktree },
+              h(
+                'div',
+                { className: 'dbs-field' },
+                h('label', { className: 'dbs-field-label', htmlFor: `${popoverId}-base` }, tr('worktree.baseLabel', 'Base branch')),
+                h(
+                  'select',
+                  {
+                    id: `${popoverId}-base`,
+                    className: 'dbs-select',
+                    value: wtBase,
+                    disabled: wtSubmitting,
+                    onChange: (event) => { setWtBase(event.currentTarget.value); setWtError(null) },
+                  },
+                  options,
+                ),
+              ),
+              h(
+                'div',
+                { className: 'dbs-field' },
+                h('label', { className: 'dbs-field-label', htmlFor: `${popoverId}-name` }, tr('worktree.nameLabel', 'New branch name')),
+                h('input', {
+                  id: `${popoverId}-name`,
+                  type: 'text',
+                  className: 'dbs-input',
+                  value: wtName,
+                  maxLength: 200,
+                  autoComplete: 'off',
+                  spellCheck: false,
+                  placeholder: tr('worktree.namePlaceholder', 'Leave empty to generate one (dsh-…)'),
+                  disabled: wtSubmitting,
+                  onChange: (event) => { setWtName(event.currentTarget.value); setWtError(null) },
+                }),
+              ),
+              h('div', { className: 'dbs-form-hint' }, tr('worktree.hint', "Defaults to a separate checkout under the repo's .agents/worktrees/; uncommitted changes stay in the original checkout. A remote base is fetched first.")),
+              wtError !== null ? h('div', { className: 'dbs-form-error', role: 'alert' }, wtError) : null,
+              wtSubmitting ? h('div', { className: 'dbs-form-hint', role: 'status' }, tr('worktree.creatingHint', 'This may take a moment. Keep this page open.')) : null,
+              h(
+                'div',
+                { className: 'dbs-form-actions' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dbs-btn',
+                    disabled: wtSubmitting,
+                    onClick: () => {
+                      if (wtSubmitting) return
+                      abortViewRequest()
+                      setView('details')
+                    },
+                  },
+                  tr('worktree.cancel', 'Cancel'),
+                ),
+                h(
+                  'button',
+                  { type: 'submit', className: 'dbs-primary', disabled: wtSubmitting || bs.loading, 'aria-busy': wtSubmitting },
+                  wtSubmitting ? tr('worktree.creating', 'Creating worktree…') : tr('worktree.create', 'Create worktree'),
+                ),
+              ),
+            )
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'error') {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, inspectErrorText(bs.data, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else {
+            content = h('div', { className: 'dbs-state' }, tr('error.generic', 'Could not read the current branch.'))
+          }
+          body = h(
+            React.Fragment,
+            null,
+            subHeader(tr('worktree.title', 'New worktree')),
+            h('div', { className: 'dbs-subbody' }, content),
           )
         } else {
           const Row = (key, label, value) => h(
@@ -925,7 +1681,12 @@ window.__ModuleLoader__.load({
             if (staged > 0) chips.push(h('span', { key: 'staged', className: 'dbs-chip' }, tr('popover.staged', '{count} staged', { count: staged })))
             if (unstaged > 0) chips.push(h('span', { key: 'unstaged', className: 'dbs-chip' }, tr('popover.unstaged', '{count} unstaged', { count: unstaged })))
             if (untracked > 0) chips.push(h('span', { key: 'untracked', className: 'dbs-chip' }, tr('popover.untracked', '{count} untracked', { count: untracked })))
-            changesValue = h('div', { className: 'dbs-chips' }, chips)
+            changesValue = h(
+              React.Fragment,
+              null,
+              h('div', { className: 'dbs-chips' }, chips),
+              h('button', { type: 'button', className: 'dbs-linkbtn', onClick: openChangesView }, tr('details.viewChanges', 'View changes…')),
+            )
           }
           rows.push(Row('changes', tr('popover.changes', 'Working tree'), changesValue))
 
@@ -971,13 +1732,29 @@ window.__ModuleLoader__.load({
                 )
               : null,
             h('div', { className: 'dbs-rows' }, rows),
+            notice !== null
+              ? h('div', { className: 'dbs-notice', role: 'status' }, h('span', { 'aria-hidden': 'true' }, '✓'), h('span', null, notice))
+              : null,
             git.detached === true
               ? h('div', { className: 'dbs-sub' }, tr('popover.detachedNote', 'HEAD does not point to any branch.'))
               : null,
             h(
+              'button',
+              {
+                type: 'button',
+                className: 'dbs-widebtn',
+                onClick: openWorktreeView,
+                disabled: git.head === null || git.head === undefined,
+                title: git.head === null || git.head === undefined
+                  ? tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.')
+                  : undefined,
+              },
+              tr('details.newWorktree', 'New worktree…'),
+            ),
+            h(
               'div',
               { className: 'dbs-foot' },
-              h('span', { className: 'dbs-note' }, tr('popover.note', 'Read-only · never switches branches')),
+              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · worktree creation makes a separate checkout')),
               h(
                 'div',
                 { className: 'dbs-actions' },
@@ -998,6 +1775,13 @@ window.__ModuleLoader__.load({
           )
         }
 
+        const dialogLabel = view === 'changes'
+          ? tr('changes.title', 'Working tree changes')
+          : view === 'diff'
+            ? tr('diff.title', 'File diff')
+            : view === 'worktree'
+              ? tr('worktree.title', 'New worktree')
+              : tr('popover.title', 'Current branch')
         popover = h(
           'div',
           {
@@ -1005,7 +1789,7 @@ window.__ModuleLoader__.load({
             id: popoverId,
             className: 'dbs-popover',
             role: 'dialog',
-            'aria-label': tr('popover.title', 'Current branch'),
+            'aria-label': dialogLabel,
             'data-dbs-popover': '',
             tabIndex: -1,
             style: pos === null ? { left: '-9999px', top: '-9999px' } : { left: `${pos.left}px`, top: `${pos.top}px` },

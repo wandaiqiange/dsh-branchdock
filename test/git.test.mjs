@@ -5,7 +5,15 @@ import { realpathSync } from 'node:fs'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { inspectGitStatus, parsePorcelainV2 } from '../git.js'
+import {
+  inspectGitStatus,
+  listBranches,
+  parseBranchRefs,
+  parsePorcelainV2,
+  parseWorkingTreeFiles,
+  readFileDiff,
+  readWorkingTreeChanges,
+} from '../git.js'
 
 const GIT = process.env.DSH_BRANCH_STATUS_TEST_GIT || 'git'
 const HEAD = 'a070a1a174bc11bdf59a257a6bd9cc5a89f09aac'
@@ -243,6 +251,136 @@ test('runGit refuses to inherit a GIT_DIR that points elsewhere', async () => {
       if (previous === undefined) delete process.env.GIT_DIR
       else process.env.GIT_DIR = previous
     }
+  } finally {
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+  }
+})
+
+test('parseWorkingTreeFiles reads NUL-delimited records, spaces, renames, conflicts and limits', () => {
+  const sample = [
+    '1 .M N... 100644 100644 100644 1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 src/modified file.txt',
+    '1 A. N... 000000 100644 100644 0000000000000000000000000000000000000000 1111111111111111111111111111111111111111 added.txt',
+    '2 R. N... 100644 100644 100644 1111111111111111111111111111111111111111 1111111111111111111111111111111111111111 R100 new path.txt',
+    'old path.txt',
+    'u UU N... 100644 100644 100644 100644 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222 3333333333333333333333333333333333333333 conflict.txt',
+    '? 另一份.txt',
+    '! ignored.txt',
+    '',
+  ].join('\0')
+  const parsed = parseWorkingTreeFiles(sample)
+  assert.equal(parsed.total, 5)
+  assert.equal(parsed.truncated, false)
+  assert.deepEqual(parsed.files[0], {
+    path: 'src/modified file.txt', origPath: null, status: 'M', staged: false, unstaged: true, conflicted: false, untracked: false,
+  })
+  assert.equal(parsed.files[1].status, 'A')
+  assert.equal(parsed.files[1].staged, true)
+  assert.deepEqual(parsed.files[2], {
+    path: 'new path.txt', origPath: 'old path.txt', status: 'R', staged: true, unstaged: false, conflicted: false, untracked: false,
+  })
+  assert.equal(parsed.files[3].status, 'U')
+  assert.equal(parsed.files[3].conflicted, true)
+  assert.deepEqual(parsed.files[4], {
+    path: '另一份.txt', origPath: null, status: '?', staged: false, unstaged: false, conflicted: false, untracked: true,
+  })
+  const limited = parseWorkingTreeFiles(sample, 2)
+  assert.equal(limited.files.length, 2)
+  assert.equal(limited.total, 5)
+  assert.equal(limited.truncated, true)
+})
+
+test('parseBranchRefs separates local and remote branches and drops symbolic refs', () => {
+  const parsed = parseBranchRefs([
+    'refs/heads/main abc123 ',
+    'refs/heads/feature/x def456 ',
+    'refs/remotes/origin/HEAD abc123 refs/remotes/origin/main',
+    'refs/remotes/origin/main abc123 ',
+  ].join('\n'))
+  assert.deepEqual(parsed.local, [
+    { ref: 'refs/heads/main', name: 'main', commit: 'abc123' },
+    { ref: 'refs/heads/feature/x', name: 'feature/x', commit: 'def456' },
+  ])
+  assert.deepEqual(parsed.remotes, [
+    { ref: 'refs/remotes/origin/main', name: 'origin/main', commit: 'abc123' },
+  ])
+})
+
+test('real repositories: branches, working tree file list and read-only diffs', { skip: !hasGit() && 'git is not installed' }, async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-changes-'))
+  const repo = path.join(root, 'repo')
+  const plain = path.join(root, 'plain')
+  try {
+    await mkdir(repo)
+    await mkdir(plain)
+    await mkdir(path.join(repo, 'src'))
+    git(repo, 'init', '-b', 'main')
+    git(repo, 'config', 'core.autocrlf', 'false')
+    await writeFile(path.join(repo, 'src', 'keep.txt'), 'line one\nline two\n')
+    await writeFile(path.join(repo, 'rename-me.txt'), 'rename me\n')
+    git(repo, 'add', '-A')
+    commit(repo, 'initial')
+
+    await writeFile(path.join(repo, 'src', 'keep.txt'), 'line one\nline two changed\n')
+    await writeFile(path.join(repo, 'staged.txt'), 'staged content\n')
+    git(repo, 'add', 'staged.txt')
+    git(repo, 'mv', 'rename-me.txt', 'renamed.txt')
+    await mkdir(path.join(repo, 'docs'))
+    await writeFile(path.join(repo, 'docs', 'new.md'), 'untracked doc\n')
+    await writeFile(path.join(repo, 'new file.txt'), 'untracked text\n')
+    git(repo, 'branch', 'feature/x')
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+    git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+
+    const branches = await listBranches(repo)
+    assert.equal(branches.kind, 'branches')
+    assert.deepEqual(branches.local.map(branch => branch.name).sort(), ['feature/x', 'main'])
+    assert.equal(branches.remotes.length, 1)
+    assert.equal(branches.remotes[0].ref, 'refs/remotes/origin/main')
+    assert.equal(branches.remotes[0].name, 'origin/main')
+
+    const changes = await readWorkingTreeChanges(repo)
+    assert.equal(changes.kind, 'changes')
+    assert.equal(changes.repoRoot, real(repo))
+    assert.equal(changes.total, 5)
+    assert.equal(changes.truncated, false)
+    const byPath = new Map(changes.files.map(file => [file.path, file]))
+    assert.deepEqual(byPath.get('src/keep.txt'), {
+      path: 'src/keep.txt', origPath: null, status: 'M', staged: false, unstaged: true, conflicted: false, untracked: false,
+    })
+    assert.equal(byPath.get('staged.txt').status, 'A')
+    assert.equal(byPath.get('staged.txt').staged, true)
+    assert.deepEqual(byPath.get('renamed.txt'), {
+      path: 'renamed.txt', origPath: 'rename-me.txt', status: 'R', staged: true, unstaged: false, conflicted: false, untracked: false,
+    })
+    assert.equal(byPath.get('new file.txt').untracked, true)
+    assert.equal(byPath.get('new file.txt').status, '?')
+    assert.equal(byPath.get('docs/new.md').untracked, true)
+
+    const modifiedDiff = await readFileDiff(repo, 'src/keep.txt')
+    assert.equal(modifiedDiff.kind, 'diff')
+    assert.equal(modifiedDiff.path, 'src/keep.txt')
+    assert.equal(modifiedDiff.truncated, false)
+    assert.match(modifiedDiff.patch, /line two changed/)
+    assert.match(modifiedDiff.patch, /^diff --git/m)
+
+    const stagedDiff = await readFileDiff(repo, 'staged.txt')
+    assert.equal(stagedDiff.kind, 'diff')
+    assert.match(stagedDiff.patch, /staged content/)
+
+    const untrackedDiff = await readFileDiff(repo, 'new file.txt')
+    assert.equal(untrackedDiff.kind, 'diff')
+    assert.equal(untrackedDiff.untracked, true)
+    assert.match(untrackedDiff.patch, /untracked text/)
+
+    const outside = await readFileDiff(repo, '../outside.txt')
+    assert.equal(outside.kind, 'error')
+    assert.equal(outside.code, 'unknown-file')
+    const unchanged = await readFileDiff(repo, 'README.md')
+    assert.equal(unchanged.kind, 'error')
+    assert.equal(unchanged.code, 'unknown-file')
+
+    assert.deepEqual(await listBranches(plain), { kind: 'notGit' })
+    assert.deepEqual(await readWorkingTreeChanges(plain), { kind: 'notGit' })
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
   }

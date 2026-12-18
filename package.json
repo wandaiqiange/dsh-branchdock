@@ -1,13 +1,16 @@
 {
   "name": "dsh-branch-status",
-  "version": "0.1.0",
-  "description": "Show the current workspace's Git branch on the DSH New Session screen, with change and upstream status on demand.",
+  "version": "0.2.0",
+  "description": "Show the current Git branch on the DSH New Session screen, inspect uncommitted changes, and start the session in a new Git worktree.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
     "dsh",
     "git",
     "git-branch",
+    "git-worktree",
+    "worktree",
+    "diff",
     "new-session",
     "plugin"
   ],
