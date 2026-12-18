@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "title": {
+    "en": "wandaiqiange's DSH plugins",
+    "zh": "wandaiqiange 的 DSH 插件"
+  },
+  "description": {
+    "en": "Small, focused plugins for DeepSeek Harness.",
+    "zh": "为 DeepSeek Harness 打造的小而专注的插件。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-branch-status",
+      "title": {
+        "en": "New-session branch badge",
+        "zh": "新建会话分支徽标"
+      },
+      "description": {
+        "en": "Show the current Git branch, uncommitted changes and upstream status on the DSH New Session screen. Read-only, no model request.",
+        "zh": "在 DSH 新建会话页直接显示当前 Git 分支、未提交改动及上游状态。只读，不经过模型。"
+      },
+      "icon": "https://raw.githubusercontent.com/wandaiqiange/dsh-branch-status/main/icon.svg",
+      "author": "wandaiqiange",
+      "homepage": "https://github.com/wandaiqiange/dsh-branch-status#readme",
+      "repository": {
+        "url": "https://github.com/wandaiqiange/dsh-branch-status"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797568772,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/wandaiqiange/dsh-branch-status",
+            "commit": "76b88955242a9a7ab509b7167643353beaa69041"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}
