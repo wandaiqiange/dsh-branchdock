@@ -27,6 +27,18 @@
       },
       "versions": [
         {
+          "version": "0.2.1",
+          "publishTimestamp": 1797572216,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/wandaiqiange/dsh-branch-status",
+            "commit": "5688e031952ba44edc4d5315a13e3a9948bd834e"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+          }
+        },
+        {
           "version": "0.2.0",
           "publishTimestamp": 1797571871,
           "source": {
