@@ -1,0 +1,8 @@
+# Insert this bundle's Host plugin row into the composed profile.
+# Optional row config (defaults shown):
+#   gitCommand: git
+#   timeoutMs: 5000
+#   cacheTtlMs: 1500
+- insert:
+    - id: dsh-branch-status
+      name: dsh-branch-status

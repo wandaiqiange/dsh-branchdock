@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "New-session branch badge",
+    "description": "Shows the current Git branch, uncommitted changes, and ahead/behind counts beside the workspace picker while composing a New Session. Click the badge for the repository, latest commit, upstream, and working-tree detail. Read-only: it never switches branches and sends no model request. Refreshes automatically on the New Session screen and stays hidden outside a Git checkout."
+  }
+}
