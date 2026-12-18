@@ -10,77 +10,29 @@
   },
   "plugins": [
     {
-      "name": "dsh-branch-status",
+      "name": "dsh-branchdock",
       "title": {
-        "en": "New-session branch badge",
-        "zh": "新建会话分支徽标"
+        "en": "Branch Dock",
+        "zh": "分支坞"
       },
       "description": {
-        "en": "Show the current Git branch, uncommitted changes and upstream status on the DSH New Session screen; inspect read-only file diffs, switch to another branch, or create a new branch + worktree before the first message.",
-        "zh": "在 DSH 新建会话页显示当前 Git 分支、未提交改动与上游状态；可只读查看文件 diff、切换当前工程的检出分支，或在首条消息前新建分支和 worktree。"
+        "en": "A compact Git dock on the DSH New Session screen: branch status, searchable one-click branch switching, read-only change diffs, and new-worktree creation. Never force-discards uncommitted changes; no model request is made.",
+        "zh": "DSH 新建会话页上的 Git 小坞：显示分支与改动状态，可搜索并一键切换分支、只读查看文件 diff，或在所选基分支上新建工作树。不会强制丢弃未提交改动，也不消耗模型请求。"
       },
-      "icon": "https://raw.githubusercontent.com/wandaiqiange/dsh-branch-status/main/icon.svg",
+      "icon": "https://raw.githubusercontent.com/wandaiqiange/dsh-branchdock/main/icon.svg",
       "author": "wandaiqiange",
-      "homepage": "https://github.com/wandaiqiange/dsh-branch-status#readme",
+      "homepage": "https://github.com/wandaiqiange/dsh-branchdock#readme",
       "repository": {
-        "url": "https://github.com/wandaiqiange/dsh-branch-status"
+        "url": "https://github.com/wandaiqiange/dsh-branchdock"
       },
       "versions": [
         {
-          "version": "0.3.1",
-          "publishTimestamp": 1797573685,
+          "version": "0.4.0",
+          "publishTimestamp": 1797574331,
           "source": {
             "type": "git",
-            "url": "https://github.com/wandaiqiange/dsh-branch-status",
-            "commit": "28ce4993b84eb85945b698fc773af7428a4e8cc6"
-          },
-          "engines": {
-            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
-          }
-        },
-        {
-          "version": "0.3.0",
-          "publishTimestamp": 1797572999,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/wandaiqiange/dsh-branch-status",
-            "commit": "760bae54bfa5a2be139b561c394651d1c8cf47c0"
-          },
-          "engines": {
-            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
-          }
-        },
-        {
-          "version": "0.2.1",
-          "publishTimestamp": 1797572216,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/wandaiqiange/dsh-branch-status",
-            "commit": "5688e031952ba44edc4d5315a13e3a9948bd834e"
-          },
-          "engines": {
-            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
-          }
-        },
-        {
-          "version": "0.2.0",
-          "publishTimestamp": 1797571871,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/wandaiqiange/dsh-branch-status",
-            "commit": "d82123b9693d71db2c48bdcab0f700d50cbdcdb5"
-          },
-          "engines": {
-            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
-          }
-        },
-        {
-          "version": "0.1.0",
-          "publishTimestamp": 1797568772,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/wandaiqiange/dsh-branch-status",
-            "commit": "76b88955242a9a7ab509b7167643353beaa69041"
+            "url": "https://github.com/wandaiqiange/dsh-branchdock",
+            "commit": "2c16b0704e7c437981cc6139d58cc6c7c3f3ab7d"
           },
           "engines": {
             "dsh": ">=0.3.0-rc.2 <0.4.0-0"
