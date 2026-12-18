@@ -527,6 +527,13 @@ export function apply(ctx, config = {}) {
       if (typeof cwd !== 'string' || cwd === '') {
         return { ok: false, code: 'no-directory', message: 'No working directory is recorded for this session' }
       }
+      try {
+        if (!fs.statSync(cwd).isDirectory()) {
+          return { ok: false, code: 'directory-missing', message: 'The working directory of this session no longer exists' }
+        }
+      } catch {
+        return { ok: false, code: 'directory-missing', message: 'The working directory of this session no longer exists' }
+      }
       return { ok: true, cwd }
     } catch (error) {
       return { ok: false, code: 'directory-unavailable', message: safeMessage(error) }

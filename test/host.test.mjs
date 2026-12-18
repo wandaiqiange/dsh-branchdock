@@ -148,6 +148,7 @@ test('the Host plugin wires the exact authenticated-by-default route and removes
   const sessions = new Map([
     ['s1', { id: 's1', cwd: os.tmpdir() }],
     ['remote', { id: 'remote', cwd: '/remote/project', remote: true }],
+    ['missing-dir', { id: 'missing-dir', cwd: os.tmpdir() + '/dsh-branch-status-missing-dir-' + process.pid + '-' + Date.now() }],
   ])
   const routes = new Map()
   const disposers = []
@@ -205,6 +206,10 @@ test('the Host plugin wires the exact authenticated-by-default route and removes
   const missing = await route.resource(request(`${STATUS_PATH}?sessionId=not-live`))
   assert.equal(missing.status, 404)
   assert.equal((await missing.json()).error.code, 'session-not-found')
+
+  const goneDirectory = await route.resource(request(`${STATUS_PATH}?sessionId=missing-dir`))
+  assert.equal(goneDirectory.status, 409)
+  assert.equal((await goneDirectory.json()).error.code, 'directory-missing')
 
   for (const dispose of disposers) dispose()
   assert.equal(routes.has(STATUS_PATH), false)

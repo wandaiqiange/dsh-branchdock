@@ -71,6 +71,7 @@ window.__ModuleLoader__.load({
       'error.network': '无法连接 DSH 服务。',
       'error.session': '会话尚未就绪，请稍后重试。',
       'error.auth': '登录状态已失效，请重新连接。',
+      'error.directoryMissing': '当前会话的工作目录不存在或已被移除。请重新选择工作区，或新建一个会话。',
       'details.viewChanges': '查看改动…',
       'details.newWorktree': '新建工作树…',
       'notice.worktreeCreated': '已创建并进入工作树 {branch}',
@@ -169,6 +170,7 @@ window.__ModuleLoader__.load({
       'error.network': 'Cannot reach the DSH service.',
       'error.session': 'The session is not ready yet. Please retry shortly.',
       'error.auth': 'Your sign-in has expired. Reconnect and try again.',
+      'error.directoryMissing': "This session's working directory is missing or was removed. Choose a workspace again or start a new session.",
       'details.viewChanges': 'View changes…',
       'details.newWorktree': 'New worktree…',
       'notice.worktreeCreated': 'Created and entered worktree {branch}',
@@ -678,6 +680,7 @@ window.__ModuleLoader__.load({
       const code = error !== null && typeof error === 'object' ? error.code : undefined
       const status = error !== null && typeof error === 'object' ? error.status : undefined
       if (code === 'session-not-found') return tr('error.session', 'The session is not ready yet. Please retry shortly.')
+      if (code === 'directory-missing' || code === 'no-directory') return tr('error.directoryMissing', "This session's working directory is missing or was removed. Choose a workspace again or start a new session.")
       if (status === 401 || status === 403) return tr('error.auth', 'Your sign-in has expired. Reconnect and try again.')
       if (error instanceof TypeError) return tr('error.network', 'Cannot reach the DSH service.')
       if (error instanceof Error && error.message !== '') return error.message
@@ -690,6 +693,7 @@ window.__ModuleLoader__.load({
      * @returns {string} Localized message.
      */
     function inspectErrorText(info, tr) {
+      if (info.code === 'directory-missing' || info.code === 'no-directory') return tr('error.directoryMissing', "This session's working directory is missing or was removed. Choose a workspace again or start a new session.")
       if (info.code === 'timeout') return tr('error.timeout', 'Git timed out. The repository may be large or the disk busy.')
       if (info.code === 'git-unavailable') return tr('error.unavailable', 'No Git executable was found.')
       if (info.code === 'output-too-large') return tr('error.generic', 'Could not read the current branch.')
@@ -1205,7 +1209,7 @@ window.__ModuleLoader__.load({
           const networkFailure = error instanceof TypeError
           failure = {
             message: requestErrorText(error, tr),
-            hint: code === 'session-not-found' || status === 401 || status === 403 || networkFailure
+            hint: code === 'session-not-found' || code === 'directory-missing' || code === 'no-directory' || status === 401 || status === 403 || networkFailure
               ? null
               : tr('error.hint.git', 'Make sure Git is available and try again.'),
           }

@@ -115,10 +115,14 @@ test('inspectGitStatus reports an error, not a non-Git directory, for a missing 
 })
 
 test('inspectGitStatus reports a missing directory as an error rather than rejecting', async () => {
-  const missing = path.join(os.tmpdir(), `dsh-branch-status-missing-${process.pid}`)
+  const missing = path.join(os.tmpdir(), `dsh-branch-status-missing-${process.pid}-${Date.now()}`)
   const result = await inspectGitStatus(missing)
   assert.equal(result.kind, 'error')
+  assert.equal(result.code, 'directory-missing')
   assert.ok(typeof result.message === 'string' && result.message.length > 0)
+  assert.equal((await listBranches(missing)).code, 'directory-missing')
+  assert.equal((await readWorkingTreeChanges(missing)).code, 'directory-missing')
+  assert.equal((await readFileDiff(missing, 'a.txt')).code, 'directory-missing')
 })
 
 test('real repositories: branch, dirty counts, switch, detached HEAD, worktree and non-Git directory', { skip: !hasGit() && 'git is not installed' }, async () => {

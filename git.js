@@ -7,7 +7,7 @@
  * worktree from the main checkout. Nothing here writes to the repository.
  */
 import { execFile } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 export const DEFAULT_GIT_COMMAND = 'git'
@@ -53,6 +53,26 @@ export function safeMessage(error) {
   const raw = error instanceof Error ? error.message : String(error ?? 'unknown error')
   const first = raw.split(/\r?\n/).map(line => line.trim()).find(Boolean) ?? 'unknown error'
   return first.slice(0, MAX_MESSAGE_LENGTH)
+}
+
+/**
+ * Check that the Session's recorded directory still exists before spawning Git.
+ * A removed worktree or project directory must not be reported as missing Git.
+ * @param {string} cwd Session working directory.
+ * @returns {{ kind: 'error', code: string, message: string } | null} Error result, or null when usable.
+ */
+function missingDirectoryError(cwd) {
+  if (typeof cwd !== 'string' || cwd === '') {
+    return { kind: 'error', code: 'no-directory', message: 'No working directory is recorded for this session' }
+  }
+  try {
+    if (!statSync(cwd).isDirectory()) {
+      return { kind: 'error', code: 'directory-missing', message: 'The working directory of this session no longer exists' }
+    }
+  } catch {
+    return { kind: 'error', code: 'directory-missing', message: 'The working directory of this session no longer exists' }
+  }
+  return null
 }
 
 /**
@@ -227,9 +247,8 @@ export async function inspectGitStatus(cwd, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
     ? options.timeoutMs
     : DEFAULT_TIMEOUT_MS
-  if (typeof cwd !== 'string' || cwd === '') {
-    return { kind: 'error', code: 'no-directory', message: 'No working directory is recorded for this session' }
-  }
+  const missing = missingDirectoryError(cwd)
+  if (missing !== null) return missing
   const status = await runGit(cwd, [
     '-c', 'core.quotepath=false',
     'status', '--porcelain=v2', '--branch', '--untracked-files=normal',
@@ -386,7 +405,8 @@ function checkoutRootOf(stdout) {
 export async function listBranches(cwd, options = {}) {
   const gitCommand = typeof options.gitCommand === 'string' && options.gitCommand !== '' ? options.gitCommand : DEFAULT_GIT_COMMAND
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
-  if (typeof cwd !== 'string' || cwd === '') return { kind: 'error', code: 'no-directory', message: 'No working directory is recorded for this session' }
+  const missing = missingDirectoryError(cwd)
+  if (missing !== null) return missing
   const top = await runGit(cwd, ['rev-parse', '--show-toplevel'], { gitCommand, timeoutMs })
   if (!top.ok) {
     if (top.code === 'exit' && /not a git repository|must be run in a work tree/i.test(top.stderr)) return { kind: 'notGit' }
@@ -412,7 +432,8 @@ export async function listBranches(cwd, options = {}) {
 export async function readWorkingTreeChanges(cwd, options = {}) {
   const gitCommand = typeof options.gitCommand === 'string' && options.gitCommand !== '' ? options.gitCommand : DEFAULT_GIT_COMMAND
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
-  if (typeof cwd !== 'string' || cwd === '') return { kind: 'error', code: 'no-directory', message: 'No working directory is recorded for this session' }
+  const missing = missingDirectoryError(cwd)
+  if (missing !== null) return missing
   const top = await runGit(cwd, ['rev-parse', '--show-toplevel'], { gitCommand, timeoutMs })
   if (!top.ok) {
     if (top.code === 'exit' && /not a git repository|must be run in a work tree/i.test(top.stderr)) return { kind: 'notGit' }
