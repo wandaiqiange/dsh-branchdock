@@ -16,8 +16,8 @@
         "zh": "新建会话分支徽标"
       },
       "description": {
-        "en": "Show the current Git branch, uncommitted changes and upstream status on the DSH New Session screen; inspect read-only file diffs and create a new branch + worktree before the first message.",
-        "zh": "在 DSH 新建会话页显示当前 Git 分支、未提交改动与上游状态；可只读查看文件 diff，并在首条消息前新建分支和 worktree。"
+        "en": "Show the current Git branch, uncommitted changes and upstream status on the DSH New Session screen; inspect read-only file diffs, switch to another branch, or create a new branch + worktree before the first message.",
+        "zh": "在 DSH 新建会话页显示当前 Git 分支、未提交改动与上游状态；可只读查看文件 diff、切换当前工程的检出分支，或在首条消息前新建分支和 worktree。"
       },
       "icon": "https://raw.githubusercontent.com/wandaiqiange/dsh-branch-status/main/icon.svg",
       "author": "wandaiqiange",
@@ -26,6 +26,18 @@
         "url": "https://github.com/wandaiqiange/dsh-branch-status"
       },
       "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1797572999,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/wandaiqiange/dsh-branch-status",
+            "commit": "760bae54bfa5a2be139b561c394651d1c8cf47c0"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+          }
+        },
         {
           "version": "0.2.1",
           "publishTimestamp": 1797572216,
