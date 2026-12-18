@@ -1,6 +1,6 @@
 {
   "name": "dsh-branch-status",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Show the current Git branch on the DSH New Session screen, inspect uncommitted changes, switch branches, and start the session in a new Git worktree.",
   "keywords": [
     "dsh-plugin",

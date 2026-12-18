@@ -133,6 +133,11 @@ window.__ModuleLoader__.load({
       'switch.error.failed': '切换分支失败：{message}',
       'switch.error.generic': '切换分支失败。',
       'switch.error.notGit': '当前工作区不是 Git 仓库，无法切换分支。',
+      'branches.search': '搜索或切换到其他分支…',
+      'branches.noMatch': '没有匹配的分支',
+      'branches.switchingTo': '正在切换到 {branch}…',
+      'branches.tip': '点击分支即可切换；冲突时 Git 会拒绝，不会丢弃未提交改动。',
+      'worktree.searchBase': '搜索基分支…',
     }
 
     const en = {
@@ -250,6 +255,11 @@ window.__ModuleLoader__.load({
       'switch.error.failed': 'Could not switch branches: {message}',
       'switch.error.generic': 'Could not switch branches.',
       'switch.error.notGit': 'This workspace is not a Git repository, so branches cannot be switched.',
+      'branches.search': 'Search or switch to another branch…',
+      'branches.noMatch': 'No branches match your search',
+      'branches.switchingTo': 'Switching to {branch}…',
+      'branches.tip': 'Click a branch to switch. If local changes conflict, Git refuses and nothing is discarded.',
+      'worktree.searchBase': 'Search base branches…',
     }
 
     const CSS = `
@@ -301,7 +311,7 @@ window.__ModuleLoader__.load({
 @keyframes dbs-appear { from { opacity: 0; } to { opacity: 1; } }
 .dbs-popover {
   position: fixed; z-index: 2147483000; box-sizing: border-box;
-  width: min(340px, calc(100vw - 16px)); max-height: min(460px, calc(100vh - 16px)); overflow: auto;
+  width: min(360px, calc(100vw - 16px)); max-height: min(480px, calc(100vh - 16px)); overflow: auto;
   padding: 14px 14px 10px; border-radius: 14px;
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-overlay));
@@ -391,6 +401,8 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary);
 }
 .dbs-btn:disabled { opacity: 0.5; cursor: default; }
+.dbs-btn-accent { color: var(--dsw-alias-brand-primary); font-weight: 500; }
+.dbs-btn-accent:hover:not(:disabled) { color: var(--dsw-alias-brand-primary); }
 .dbs-linkbtn {
   align-self: flex-start; margin: 1px 0 0; padding: 0; border: 0; background: transparent;
   color: var(--dsw-alias-brand-primary); font-family: inherit; font-size: 12px; font-weight: 500;
@@ -413,6 +425,83 @@ window.__ModuleLoader__.load({
 .dbs-wide-actions { display: flex; gap: 6px; margin-top: 10px; }
 .dbs-wide-actions .dbs-widebtn {
   flex: 1 1 0; width: auto; min-width: 0; margin-top: 0; padding-left: 6px; padding-right: 6px;
+}
+.dbs-search {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; height: 34px; padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
+  color: var(--dsw-alias-label-tertiary);
+}
+.dbs-search:focus-within { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, var(--dsw-alias-border-l1)); }
+.dbs-search input {
+  flex: 1; min-width: 0; border: 0; padding: 0; outline: none; background: transparent;
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12.5px; line-height: 20px;
+}
+.dbs-search input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dbs-search input:disabled { opacity: 0.55; }
+.dbs-search-wrap { margin-top: 12px; }
+.dbs-branch-scroll { max-height: 190px; overflow: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 1px; padding-right: 2px; }
+.dbs-branch-scroll-picker { max-height: 130px; margin-top: 4px; }
+.dbs-branch-group { padding: 8px 8px 3px; font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-tertiary); font-weight: 500; }
+.dbs-branch-row {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 30px;
+  padding: 5px 8px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font-family: inherit; font-size: 12.5px; line-height: 18px;
+  text-align: left; cursor: pointer;
+}
+.dbs-branch-row:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+.dbs-branch-row:disabled { cursor: default; opacity: 0.6; }
+.dbs-branch-row-current { color: var(--dsw-alias-label-primary); cursor: default; }
+.dbs-branch-row-current:hover { background: transparent; color: var(--dsw-alias-label-primary); }
+.dbs-branch-row svg { color: var(--dsw-alias-label-tertiary); }
+.dbs-branch-row-current svg { color: var(--dsw-alias-brand-primary); }
+.dbs-branch-name {
+  min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: ${MONO}; font-size: 12px;
+}
+.dbs-branch-prefix { flex: none; color: var(--dsw-alias-label-tertiary); font-family: ${MONO}; font-size: 12px; }
+.dbs-branch-check { flex: none; display: inline-flex; color: var(--dsw-alias-brand-primary); margin-left: auto; }
+.dbs-branch-note { padding: 10px 8px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 17px; }
+.dbs-meta { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
+.dbs-meta-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dbs-meta-key { flex: none; color: var(--dsw-alias-label-tertiary); }
+.dbs-meta-value { min-width: 0; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbs-meta-path {
+  display: block; color: var(--dsw-alias-label-tertiary); font-family: ${MONO}; font-size: 11px; line-height: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dbs-meta-ref { min-width: 0; color: var(--dsw-alias-label-secondary); font-family: ${MONO}; font-size: 11.5px; line-height: 17px; overflow-wrap: anywhere; }
+.dbs-meta-dim { color: var(--dsw-alias-label-tertiary); }
+.dbs-meta-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.dbs-divider { height: 1px; margin: 11px 0 0; border: 0; background: color-mix(in srgb, var(--dsw-alias-border-l1) 70%, transparent); }
+.dbs-picker-btn {
+  display: flex; align-items: center; gap: 7px; box-sizing: border-box; width: 100%; height: 34px;
+  padding: 0 9px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12.5px; line-height: 20px;
+  cursor: pointer; text-align: left;
+}
+.dbs-picker-btn:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+}
+.dbs-picker-btn:disabled { opacity: 0.55; cursor: default; }
+.dbs-picker-btn > svg { flex: none; color: var(--dsw-alias-label-tertiary); }
+.dbs-picker-btn .dbs-chevron { margin-left: auto; color: var(--dsw-alias-label-tertiary); }
+.dbs-picker-btn[aria-expanded="true"] .dbs-chevron { transform: rotate(180deg); }
+.dbs-picker-value {
+  min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: ${MONO}; font-size: 12px;
+}
+.dbs-picker-panel {
+  margin-top: 5px; padding: 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
+}
+.dbs-branch-row:focus-visible, .dbs-picker-btn:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px;
 }
 .dbs-notice {
   display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 8px 10px;
@@ -717,6 +806,19 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function SearchIcon({ size = 14 }) {
+      return h(
+        Svg,
+        { size },
+        h('circle', { key: 'c', cx: 11, cy: 11, r: 6.4 }),
+        h('path', { key: 'p', d: 'M16 16l4.4 4.4' }),
+      )
+    }
+
+    function CheckIcon({ size = 13 }) {
+      return h(Svg, { size }, h('path', { d: 'M5 12.5l4.2 4.2L19 7' }))
+    }
+
     /**
      * @param {unknown} error Error thrown by the status request.
      * @param {(key: string, fallback: string, vars?: object) => string} tr Translator.
@@ -860,12 +962,17 @@ window.__ModuleLoader__.load({
       const [wtName, setWtName] = useState('')
       const [wtSubmitting, setWtSubmitting] = useState(false)
       const [wtError, setWtError] = useState(null)
-      const [switchRef, setSwitchRef] = useState('')
+      const [branchQuery, setBranchQuery] = useState('')
+      const [switchTarget, setSwitchTarget] = useState('')
       const [switching, setSwitching] = useState(false)
       const [switchError, setSwitchError] = useState(null)
+      const [pickerQuery, setPickerQuery] = useState('')
+      const [basePickerOpen, setBasePickerOpen] = useState(false)
 
       const triggerRef = useRef(null)
       const popoverRef = useRef(null)
+      const searchInputRef = useRef(null)
+      const basePickerRef = useRef(null)
       const requestSeq = useRef(0)
       const controllerRef = useRef(null)
       const alive = useRef(true)
@@ -876,6 +983,7 @@ window.__ModuleLoader__.load({
       const viewSeq = useRef(0)
       const viewAbort = useRef(null)
       const noticeTimer = useRef(null)
+      const switchSeq = useRef(0)
 
       const load = (fresh, options = {}) => {
         if (typeof loadStatus !== 'function') return
@@ -972,9 +1080,13 @@ window.__ModuleLoader__.load({
         setWtName('')
         setWtSubmitting(false)
         setWtError(null)
-        setSwitchRef('')
+        setBranchQuery('')
+        setSwitchTarget('')
         setSwitching(false)
         setSwitchError(null)
+        setPickerQuery('')
+        setBasePickerOpen(false)
+        switchSeq.current += 1
       }
 
       const loadBranchesForForm = () => {
@@ -1039,6 +1151,8 @@ window.__ModuleLoader__.load({
         setWtName('')
         setWtError(null)
         setWtSubmitting(false)
+        setPickerQuery('')
+        setBasePickerOpen(false)
         setBranchesState({ loading: false, data: null, error: null })
         loadBranchesForForm()
       }
@@ -1068,6 +1182,7 @@ window.__ModuleLoader__.load({
               clearNotice()
               showNotice(tr('notice.worktreeCreated', 'Created and entered worktree {branch}', { branch }))
               loadRef.current(true, { silent: true })
+              loadBranchesForForm()
             },
             (reason) => {
               if (!alive.current) return
@@ -1077,45 +1192,34 @@ window.__ModuleLoader__.load({
           )
       }
 
-      const openSwitchView = () => {
+      const performSwitch = (ref, label) => {
+        if (switching || typeof ref !== 'string' || ref === '') return
         const current = infoRef.current
         if (current === null || typeof current !== 'object' || current.kind !== 'git') return
-        clearNotice()
-        setView('switch')
-        setSwitchRef('')
-        setSwitchError(null)
-        setSwitching(false)
-        setBranchesState({ loading: false, data: null, error: null })
-        loadBranchesForForm()
-      }
-
-      const submitSwitch = (event) => {
-        if (event !== undefined && event !== null && typeof event.preventDefault === 'function') event.preventDefault()
-        if (switching || switchRef === '') return
-        const current = infoRef.current
-        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
-        const ref = switchRef
+        const seq = ++switchSeq.current
         setSwitching(true)
+        setSwitchTarget(typeof label === 'string' && label !== '' ? label : ref)
         setSwitchError(null)
         Promise.resolve()
           .then(() => requestSwitch(sessionId, ref))
           .then(
             (result) => {
-              if (!alive.current) return
+              if (!alive.current || seq !== switchSeq.current) return
               setSwitching(false)
-              abortViewRequest()
-              setView('details')
-              setSwitchRef('')
+              setSwitchTarget('')
+              setBranchQuery('')
               const branch = result !== null && typeof result === 'object' && typeof result.branch === 'string' && result.branch !== ''
                 ? result.branch
                 : ref.replace(/^refs\/(heads|remotes)\//, '')
               clearNotice()
               showNotice(tr('notice.branchSwitched', 'Switched to branch {branch}', { branch }))
               loadRef.current(true, { silent: true })
+              loadBranchesForForm()
             },
             (reason) => {
-              if (!alive.current) return
+              if (!alive.current || seq !== switchSeq.current) return
               setSwitching(false)
+              setSwitchTarget('')
               setSwitchError(branchSwitchErrorText(reason, tr))
             },
           )
@@ -1201,6 +1305,15 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!open) return undefined
         const frame = requestAnimationFrame(() => {
+          const search = view === 'details' ? searchInputRef.current : null
+          if (search !== null) {
+            try {
+              search.focus({ preventScroll: true })
+              return
+            } catch {
+              // Fall through to the dialog container.
+            }
+          }
           const popover = popoverRef.current
           if (popover === null) return
           try {
@@ -1253,7 +1366,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', update)
           window.removeEventListener('scroll', update, true)
         }
-      }, [open, view, info, error, refreshing, notice, changesState, diffState, branchesState, wtError, wtSubmitting, switchError, switching])
+      }, [open, view, info, error, refreshing, notice, changesState, diffState, branchesState, wtError, wtSubmitting, switchError, switching, switchTarget, branchQuery, pickerQuery, basePickerOpen, wtBase])
 
       const onTrigger = () => {
         if (open) {
@@ -1265,6 +1378,8 @@ window.__ModuleLoader__.load({
         resetSubview()
         // The badge may have been resting for a while: read the checkout again.
         loadRef.current(true, { silent: true })
+        const current = infoRef.current
+        if (current !== null && typeof current === 'object' && current.kind === 'git') loadBranchesForForm()
       }
 
       const closePopover = () => {
@@ -1437,7 +1552,7 @@ window.__ModuleLoader__.load({
               : tr('popover.refresh', 'Refresh'),
         )
         const goBack = () => {
-          if ((view === 'worktree' && wtSubmitting) || (view === 'switch' && switching)) return
+          if (view === 'worktree' && wtSubmitting) return
           abortViewRequest()
           if (view === 'diff') {
             setView('changes')
@@ -1454,7 +1569,7 @@ window.__ModuleLoader__.load({
             'aria-label': tr('changes.back', 'Back'),
             title: tr('changes.back', 'Back'),
             onClick: goBack,
-            disabled: (view === 'worktree' && wtSubmitting) || (view === 'switch' && switching),
+            disabled: view === 'worktree' && wtSubmitting,
           },
           '←',
         )
@@ -1649,33 +1764,110 @@ window.__ModuleLoader__.load({
             const currentBranch = typeof git.branch === 'string' && git.branch !== '' ? git.branch : null
             const headLabel = currentBranch ?? (git.shortHead ?? tr('badge.detached', 'Detached HEAD'))
             const localOptions = local.filter(branch => branch.name !== currentBranch)
-            const options = [
-              h('option', { key: 'head', value: '' }, tr('worktree.baseHead', 'Current HEAD ({label})', { label: headLabel })),
-              localOptions.length > 0
-                ? h('optgroup', { key: 'local', label: tr('worktree.localGroup', 'Local branches') }, localOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
-                : null,
-              remotes.length > 0
-                ? h('optgroup', { key: 'remote', label: tr('worktree.remoteGroup', 'Remote branches (fetched first)') }, remotes.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
-                : null,
-            ]
+            const selectedBranch = wtBase === '' ? null : [...local, ...remotes].find(branch => branch.ref === wtBase) ?? null
+            const baseHeadLabel = tr('worktree.baseHead', 'Current HEAD ({label})', { label: headLabel })
+            const baseLabel = wtBase === '' ? baseHeadLabel : selectedBranch !== null ? selectedBranch.name : wtBase
+            const pickerNeedle = pickerQuery.trim().toLowerCase()
+            const pickerMatches = (text) => pickerNeedle === '' || text.toLowerCase().includes(pickerNeedle)
+            const showHead = pickerMatches(baseHeadLabel)
+            const pickerLocals = localOptions.filter(branch => pickerMatches(branch.name))
+            const pickerRemotes = remotes.filter(branch => pickerMatches(branch.name))
+            const chooseBase = (value) => {
+              setWtBase(value)
+              setBasePickerOpen(false)
+              setPickerQuery('')
+              setWtError(null)
+              requestAnimationFrame(() => {
+                if (basePickerRef.current !== null) basePickerRef.current.focus()
+              })
+            }
+            const pickerGroups = []
+            if (showHead) {
+              pickerGroups.push(h(
+                'button',
+                { key: 'head', type: 'button', className: 'dbs-branch-row', onClick: () => chooseBase('') },
+                h(BranchIcon, { size: 13 }),
+                h('span', { className: 'dbs-branch-name' }, baseHeadLabel),
+                wtBase === '' ? h('span', { className: 'dbs-branch-check' }, h(CheckIcon)) : null,
+              ))
+            }
+            if (pickerLocals.length > 0) {
+              pickerGroups.push(h('div', { key: 'local-label', className: 'dbs-branch-group' }, tr('worktree.localGroup', 'Local branches')))
+              for (const branch of pickerLocals) {
+                pickerGroups.push(h(
+                  'button',
+                  { key: branch.ref, type: 'button', className: 'dbs-branch-row', onClick: () => chooseBase(branch.ref) },
+                  h(BranchIcon, { size: 13 }),
+                  h('span', { className: 'dbs-branch-name' }, branch.name),
+                  wtBase === branch.ref ? h('span', { className: 'dbs-branch-check' }, h(CheckIcon)) : null,
+                ))
+              }
+            }
+            if (pickerRemotes.length > 0) {
+              pickerGroups.push(h('div', { key: 'remote-label', className: 'dbs-branch-group' }, tr('worktree.remoteGroup', 'Remote branches (fetched first)')))
+              for (const branch of pickerRemotes) {
+                pickerGroups.push(h(
+                  'button',
+                  { key: branch.ref, type: 'button', className: 'dbs-branch-row', onClick: () => chooseBase(branch.ref) },
+                  h(BranchIcon, { size: 13 }),
+                  h('span', { className: 'dbs-branch-name' }, branch.name),
+                  wtBase === branch.ref ? h('span', { className: 'dbs-branch-check' }, h(CheckIcon)) : null,
+                ))
+              }
+            }
             content = h(
               'form',
               { className: 'dbs-form', onSubmit: submitWorktree },
               h(
                 'div',
                 { className: 'dbs-field' },
-                h('label', { className: 'dbs-field-label', htmlFor: `${popoverId}-base` }, tr('worktree.baseLabel', 'Base branch')),
+                h('span', { className: 'dbs-field-label' }, tr('worktree.baseLabel', 'Base branch')),
                 h(
-                  'select',
+                  'button',
                   {
+                    ref: basePickerRef,
+                    type: 'button',
                     id: `${popoverId}-base`,
-                    className: 'dbs-select',
-                    value: wtBase,
+                    className: 'dbs-picker-btn',
                     disabled: wtSubmitting,
-                    onChange: (event) => { setWtBase(event.currentTarget.value); setWtError(null) },
+                    'aria-expanded': basePickerOpen,
+                    'aria-haspopup': 'listbox',
+                    onClick: () => {
+                      if (wtSubmitting) return
+                      setBasePickerOpen(open => !open)
+                      setPickerQuery('')
+                    },
                   },
-                  options,
+                  h(BranchIcon, { size: 14 }),
+                  h('span', { className: 'dbs-picker-value' }, baseLabel),
+                  h('span', { className: 'dbs-chevron', 'aria-hidden': 'true' }, h(ChevronIcon, { size: 12 })),
                 ),
+                basePickerOpen
+                  ? h(
+                      'div',
+                      { className: 'dbs-picker-panel', role: 'group', 'aria-label': tr('worktree.baseLabel', 'Base branch') },
+                      h(
+                        'div',
+                        { className: 'dbs-search' },
+                        h(SearchIcon, { size: 14 }),
+                        h('input', {
+                          type: 'search',
+                          'aria-label': tr('worktree.searchBase', 'Search base branches…'),
+                          placeholder: tr('worktree.searchBase', 'Search base branches…'),
+                          value: pickerQuery,
+                          autoFocus: true,
+                          autoComplete: 'off',
+                          spellCheck: false,
+                          onChange: (event) => setPickerQuery(event.currentTarget.value),
+                        }),
+                      ),
+                      h(
+                        'div',
+                        { className: 'dbs-branch-scroll dbs-branch-scroll-picker' },
+                        pickerGroups.length > 0 ? pickerGroups : h('div', { className: 'dbs-branch-note' }, tr('branches.noMatch', 'No branches match your search')),
+                      ),
+                    )
+                  : null,
               ),
               h(
                 'div',
@@ -1691,6 +1883,7 @@ window.__ModuleLoader__.load({
                   spellCheck: false,
                   placeholder: tr('worktree.namePlaceholder', 'Leave empty to generate one (dsh-…)'),
                   disabled: wtSubmitting,
+                  autoFocus: true,
                   onChange: (event) => { setWtName(event.currentTarget.value); setWtError(null) },
                 }),
               ),
@@ -1737,143 +1930,21 @@ window.__ModuleLoader__.load({
             subHeader(tr('worktree.title', 'New worktree')),
             h('div', { className: 'dbs-subbody' }, content),
           )
-        } else if (view === 'switch') {
-          const bs = branchesState
-          const currentBranch = typeof git.branch === 'string' && git.branch !== '' ? git.branch : null
-          let content
-          if (bs.loading) {
-            content = h(
-              'div',
-              { className: 'dbs-state', role: 'status' },
-              h('span', { className: 'dbs-state-row' }, h('span', { className: 'dbs-spinner', 'aria-hidden': true }), h('span', null, tr('switch.loading', 'Reading branches…'))),
-            )
-          } else if (bs.error !== null) {
-            content = h(
-              'div',
-              { className: 'dbs-state' },
-              h('span', { className: 'dbs-error-text' }, requestErrorText(bs.error, tr)),
-              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
-            )
-          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'branches') {
-            const local = Array.isArray(bs.data.local) ? bs.data.local : []
-            const allRemotes = Array.isArray(bs.data.remotes) ? bs.data.remotes : []
-            const localOptions = local.filter(branch => branch.name !== currentBranch)
-            const localNames = new Set(local.map(branch => branch.name))
-            const remoteShortName = (name) => {
-              const slash = name.indexOf('/')
-              return slash >= 0 ? name.slice(slash + 1) : name
-            }
-            const remoteOptions = allRemotes.filter(branch => !localNames.has(remoteShortName(branch.name)))
-            if (localOptions.length === 0 && remoteOptions.length === 0) {
-              content = h('div', { className: 'dbs-state' }, h('span', { className: 'dbs-muted' }, tr('switch.none', 'There are no other branches to switch to.')))
-            } else {
-              const options = [
-                h('option', { key: 'placeholder', value: '' }, tr('switch.placeholder', 'Choose a branch to switch to…')),
-                localOptions.length > 0
-                  ? h('optgroup', { key: 'local', label: tr('worktree.localGroup', 'Local branches') }, localOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
-                  : null,
-                remoteOptions.length > 0
-                  ? h('optgroup', { key: 'remote', label: tr('switch.remoteGroup', 'Remote branches (local tracking branch created)') }, remoteOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
-                  : null,
-              ]
-              content = h(
-                'form',
-                { className: 'dbs-form', onSubmit: submitSwitch },
-                h(
-                  'div',
-                  { className: 'dbs-field' },
-                  h('label', { className: 'dbs-field-label', htmlFor: `${popoverId}-switch` }, tr('switch.targetLabel', 'Target branch')),
-                  h(
-                    'select',
-                    {
-                      id: `${popoverId}-switch`,
-                      className: 'dbs-select',
-                      value: switchRef,
-                      disabled: switching,
-                      onChange: (event) => { setSwitchRef(event.currentTarget.value); setSwitchError(null) },
-                    },
-                    options,
-                  ),
-                ),
-                h('div', { className: 'dbs-form-hint' }, tr('switch.hint', 'Switching updates the checkout of the current project. Uncommitted changes are never discarded; if they conflict, Git refuses the switch. Choosing a remote branch creates a local tracking branch with the same name.')),
-                switchError !== null ? h('div', { className: 'dbs-form-error', role: 'alert' }, switchError) : null,
-                switching ? h('div', { className: 'dbs-form-hint', role: 'status' }, tr('switch.workingHint', 'Checking out files; keep this page open.')) : null,
-                h(
-                  'div',
-                  { className: 'dbs-form-actions' },
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'dbs-btn',
-                      disabled: switching,
-                      onClick: () => {
-                        if (switching) return
-                        abortViewRequest()
-                        setView('details')
-                      },
-                    },
-                    tr('worktree.cancel', 'Cancel'),
-                  ),
-                  h(
-                    'button',
-                    { type: 'submit', className: 'dbs-primary', disabled: switching || bs.loading || switchRef === '', 'aria-busy': switching },
-                    switching ? tr('switch.switching', 'Switching branch…') : tr('switch.submit', 'Switch branch'),
-                  ),
-                ),
-              )
-            }
-          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'error') {
-            content = h(
-              'div',
-              { className: 'dbs-state' },
-              h('span', { className: 'dbs-error-text' }, inspectErrorText(bs.data, tr)),
-              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
-            )
-          } else {
-            content = h('div', { className: 'dbs-state' }, tr('error.generic', 'Could not read the current branch.'))
-          }
-          body = h(
-            React.Fragment,
-            null,
-            subHeader(tr('switch.title', 'Switch branch')),
-            h('div', { className: 'dbs-subbody' }, content),
-          )
         } else {
-          const Row = (key, label, value) => h(
-            'div',
-            { className: 'dbs-row', key },
-            h('span', { className: 'dbs-label' }, label),
-            h('div', { className: 'dbs-value' }, value),
-          )
-          const rows = []
-          rows.push(
-            Row(
-              'repo',
-              tr('popover.repo', 'Repository'),
-              h(
-                React.Fragment,
-                null,
-                h('span', { className: 'dbs-value-main' }, git.repoName ?? '—'),
-                typeof git.repoRoot === 'string' && git.repoRoot !== ''
-                  ? h('span', { className: 'dbs-sub dbs-mono dbs-path', title: git.repoRoot }, parentHint(git.repoRoot))
-                  : null,
-              ),
-            ),
-          )
-          rows.push(
-            Row(
-              'commit',
-              tr('popover.commit', 'Latest commit'),
-              h(
-                'span',
-                { className: git.shortHead !== null && git.shortHead !== undefined ? 'dbs-mono' : 'dbs-muted' },
-                git.shortHead ?? tr('popover.noCommit', 'No commits yet'),
-              ),
-            ),
-          )
+          const staged = Number(git.staged) || 0
+          const unstaged = Number(git.unstaged) || 0
+          const conflicted = Number(git.conflicted) || 0
+          const untracked = Number(git.untracked) || 0
+          const clean = staged + unstaged + conflicted + untracked === 0
+          const badges = []
+          if (git.isWorktree === true) {
+            badges.push(h('span', { key: 'worktree', className: 'dbs-badge', title: tr('popover.worktreeTitle', 'This directory is a Git worktree linked to a main repository.') }, tr('popover.worktree', 'Linked worktree')))
+          }
+          if (git.detached === true) {
+            badges.push(h('span', { key: 'detached', className: 'dbs-badge dbs-badge-warn' }, tr('popover.detachedBadge', 'Detached HEAD')))
+          }
 
-          let upstreamValue
+          let upstreamLine
           if (typeof git.upstream === 'string' && git.upstream !== '') {
             const syncText = ahead > 0 && behind > 0
               ? tr('popover.diverged', '{ahead} ahead, {behind} behind', { ahead, behind })
@@ -1882,46 +1953,128 @@ window.__ModuleLoader__.load({
                 : behind > 0
                   ? tr('popover.behindOnly', '{count} commits behind', { count: behind })
                   : tr('popover.synced', 'Up to date with upstream')
-            upstreamValue = h(
+            upstreamLine = h(
               React.Fragment,
               null,
-              h('span', { className: 'dbs-mono dbs-value-main' }, breakable(git.upstream)),
-              h('span', { className: 'dbs-sub' }, syncText),
-              h('span', { className: 'dbs-sub' }, tr('popover.trackNote', 'Ahead/behind uses local remote-tracking refs.')),
+              h('span', { className: 'dbs-meta-key' }, tr('popover.upstream', 'Upstream')),
+              h('span', { className: 'dbs-meta-ref', title: tr('popover.trackNote', 'Ahead/behind uses local remote-tracking refs.') }, breakable(git.upstream)),
+              h('span', { className: 'dbs-meta-dim' }, syncText),
             )
           } else {
-            upstreamValue = h('span', { className: 'dbs-muted' }, tr('popover.noUpstream', 'No upstream branch'))
-          }
-          rows.push(Row('upstream', tr('popover.upstream', 'Upstream'), upstreamValue))
-
-          const staged = Number(git.staged) || 0
-          const unstaged = Number(git.unstaged) || 0
-          const conflicted = Number(git.conflicted) || 0
-          const untracked = Number(git.untracked) || 0
-          let changesValue
-          if (staged + unstaged + conflicted + untracked === 0) {
-            changesValue = h('span', { className: 'dbs-clean' }, tr('popover.clean', 'Clean, no uncommitted changes'))
-          } else {
-            const chips = []
-            if (conflicted > 0) chips.push(h('span', { key: 'conflicted', className: 'dbs-chip dbs-chip-warn' }, tr('popover.conflicted', '{count} conflicted', { count: conflicted })))
-            if (staged > 0) chips.push(h('span', { key: 'staged', className: 'dbs-chip' }, tr('popover.staged', '{count} staged', { count: staged })))
-            if (unstaged > 0) chips.push(h('span', { key: 'unstaged', className: 'dbs-chip' }, tr('popover.unstaged', '{count} unstaged', { count: unstaged })))
-            if (untracked > 0) chips.push(h('span', { key: 'untracked', className: 'dbs-chip' }, tr('popover.untracked', '{count} untracked', { count: untracked })))
-            changesValue = h(
+            upstreamLine = h(
               React.Fragment,
               null,
-              h('div', { className: 'dbs-chips' }, chips),
-              h('button', { type: 'button', className: 'dbs-linkbtn', onClick: openChangesView }, tr('details.viewChanges', 'View changes…')),
+              h('span', { className: 'dbs-meta-key' }, tr('popover.upstream', 'Upstream')),
+              h('span', { className: 'dbs-meta-dim' }, tr('popover.noUpstream', 'No upstream branch')),
             )
           }
-          rows.push(Row('changes', tr('popover.changes', 'Working tree'), changesValue))
 
-          const badges = []
-          if (git.isWorktree === true) {
-            badges.push(h('span', { key: 'worktree', className: 'dbs-badge', title: tr('popover.worktreeTitle', 'This directory is a Git worktree linked to a main repository.') }, tr('popover.worktree', 'Linked worktree')))
-          }
-          if (git.detached === true) {
-            badges.push(h('span', { key: 'detached', className: 'dbs-badge dbs-badge-warn' }, tr('popover.detachedBadge', 'Detached HEAD')))
+          const chips = []
+          if (conflicted > 0) chips.push(h('span', { key: 'conflicted', className: 'dbs-chip dbs-chip-warn' }, tr('popover.conflicted', '{count} conflicted', { count: conflicted })))
+          if (staged > 0) chips.push(h('span', { key: 'staged', className: 'dbs-chip' }, tr('popover.staged', '{count} staged', { count: staged })))
+          if (unstaged > 0) chips.push(h('span', { key: 'unstaged', className: 'dbs-chip' }, tr('popover.unstaged', '{count} unstaged', { count: unstaged })))
+          if (untracked > 0) chips.push(h('span', { key: 'untracked', className: 'dbs-chip' }, tr('popover.untracked', '{count} untracked', { count: untracked })))
+          const changesLine = h(
+            React.Fragment,
+            null,
+            h('span', { className: 'dbs-meta-key' }, tr('popover.changes', 'Working tree')),
+            clean
+              ? h('span', { className: 'dbs-meta-dim' }, tr('popover.clean', 'Clean, no uncommitted changes'))
+              : h(
+                  React.Fragment,
+                  null,
+                  h('div', { className: 'dbs-meta-chips' }, chips),
+                  h('button', { type: 'button', className: 'dbs-linkbtn', onClick: openChangesView }, tr('details.viewChanges', 'View changes…')),
+                ),
+          )
+
+          const bs = branchesState
+          let branchListContent
+          if (bs.loading) {
+            branchListContent = h(
+              'div',
+              { className: 'dbs-branch-note dbs-state-row', role: 'status' },
+              h('span', { className: 'dbs-spinner', 'aria-hidden': true }),
+              h('span', null, tr('switch.loading', 'Reading branches…')),
+            )
+          } else if (bs.error !== null) {
+            branchListContent = h(
+              'div',
+              { className: 'dbs-branch-note' },
+              h('div', { className: 'dbs-error-text' }, requestErrorText(bs.error, tr)),
+              h('button', { type: 'button', className: 'dbs-linkbtn', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'branches') {
+            const local = Array.isArray(bs.data.local) ? bs.data.local : []
+            const allRemotes = Array.isArray(bs.data.remotes) ? bs.data.remotes : []
+            const currentBranch = typeof git.branch === 'string' && git.branch !== '' ? git.branch : null
+            const currentName = currentBranch ?? (git.detached === true ? tr('badge.detached', 'Detached HEAD') : tr('badge.unknownHead', 'HEAD'))
+            const needle = branchQuery.trim().toLowerCase()
+            const matches = (text) => needle === '' || text.toLowerCase().includes(needle)
+            const localOptions = local.filter(branch => branch.name !== currentBranch && matches(branch.name))
+            const localNames = new Set(local.map(branch => branch.name))
+            const remoteShort = (name) => {
+              const slash = name.indexOf('/')
+              return slash >= 0 ? name.slice(slash + 1) : name
+            }
+            const remoteOptions = allRemotes.filter(branch => !localNames.has(remoteShort(branch.name)) && matches(branch.name))
+            const rows = []
+            if (matches(currentName)) {
+              rows.push(h(
+                'div',
+                { key: 'current', className: 'dbs-branch-row dbs-branch-row-current', 'aria-current': 'true' },
+                h(BranchIcon, { size: 13 }),
+                h('span', { className: 'dbs-branch-name' }, currentName),
+                h('span', { className: 'dbs-branch-check' }, h(CheckIcon, { size: 13 })),
+              ))
+            }
+            let hasAlternatives = false
+            if (localOptions.length > 0) {
+              hasAlternatives = true
+              rows.push(h('div', { key: 'local-group', className: 'dbs-branch-group' }, tr('worktree.localGroup', 'Local branches')))
+              for (const branch of localOptions) {
+                rows.push(h(
+                  'button',
+                  { key: branch.ref, type: 'button', className: 'dbs-branch-row', disabled: switching, title: branch.name, onClick: () => performSwitch(branch.ref, branch.name) },
+                  h(BranchIcon, { size: 13 }),
+                  h('span', { className: 'dbs-branch-name' }, branch.name),
+                ))
+              }
+            }
+            if (remoteOptions.length > 0) {
+              hasAlternatives = true
+              rows.push(h('div', { key: 'remote-group', className: 'dbs-branch-group' }, tr('switch.remoteGroup', 'Remote branches (local tracking branch created)')))
+              for (const branch of remoteOptions) {
+                const slash = branch.name.indexOf('/')
+                const prefix = slash >= 0 ? branch.name.slice(0, slash + 1) : ''
+                const rest = slash >= 0 ? branch.name.slice(slash + 1) : branch.name
+                rows.push(h(
+                  'button',
+                  { key: branch.ref, type: 'button', className: 'dbs-branch-row', disabled: switching, title: branch.name, onClick: () => performSwitch(branch.ref, branch.name) },
+                  h(BranchIcon, { size: 13 }),
+                  prefix !== '' ? h('span', { className: 'dbs-branch-prefix' }, prefix) : null,
+                  h('span', { className: 'dbs-branch-name' }, rest),
+                ))
+              }
+            }
+            if (rows.length === 0) {
+              branchListContent = h('div', { className: 'dbs-branch-note' }, tr('branches.noMatch', 'No branches match your search'))
+            } else if (!hasAlternatives && needle === '') {
+              branchListContent = h(React.Fragment, null, rows, h('div', { className: 'dbs-branch-note' }, tr('switch.none', 'There are no other branches to switch to.')))
+            } else {
+              branchListContent = h(React.Fragment, null, rows)
+            }
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'error') {
+            branchListContent = h(
+              'div',
+              { className: 'dbs-branch-note' },
+              h('div', { className: 'dbs-error-text' }, inspectErrorText(bs.data, tr)),
+              h('button', { type: 'button', className: 'dbs-linkbtn', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'unsupported') {
+            branchListContent = h('div', { className: 'dbs-branch-note' }, tr('error.unsupported', 'This session runs on a remote host; only local projects are supported.'))
+          } else {
+            branchListContent = h('div', { className: 'dbs-branch-note' }, tr('error.generic', 'Could not read the current branch.'))
           }
 
           body = h(
@@ -1957,46 +2110,72 @@ window.__ModuleLoader__.load({
                   ),
                 )
               : null,
-            h('div', { className: 'dbs-rows' }, rows),
+            h(
+              'div',
+              { className: 'dbs-meta' },
+              h(
+                'div',
+                { className: 'dbs-meta-line' },
+                h('span', { className: 'dbs-meta-key' }, tr('popover.repo', 'Repository')),
+                h('span', { className: 'dbs-meta-value', title: git.repoRoot ?? undefined }, git.repoName ?? '—'),
+                h('span', { className: 'dbs-meta-dim' }, `· ${git.shortHead ?? tr('popover.noCommit', 'No commits yet')}`),
+              ),
+              typeof git.repoRoot === 'string' && git.repoRoot !== ''
+                ? h('span', { className: 'dbs-meta-path', title: git.repoRoot }, parentHint(git.repoRoot))
+                : null,
+              h('div', { className: 'dbs-meta-line' }, upstreamLine),
+              h('div', { className: 'dbs-meta-line' }, changesLine),
+              git.detached === true
+                ? h('div', { className: 'dbs-meta-dim' }, tr('popover.detachedNote', 'HEAD does not point to any branch.'))
+                : null,
+            ),
             notice !== null
               ? h('div', { className: 'dbs-notice', role: 'status' }, h('span', { 'aria-hidden': 'true' }, '✓'), h('span', null, notice))
               : null,
-            git.detached === true
-              ? h('div', { className: 'dbs-sub' }, tr('popover.detachedNote', 'HEAD does not point to any branch.'))
-              : null,
+            h('hr', { className: 'dbs-divider' }),
             h(
               'div',
-              { className: 'dbs-wide-actions' },
+              { className: 'dbs-search-wrap' },
               h(
-                'button',
-                { type: 'button', className: 'dbs-widebtn', onClick: openSwitchView },
-                tr('details.switchBranch', 'Switch branch…'),
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'dbs-widebtn',
-                  onClick: openWorktreeView,
-                  disabled: git.head === null || git.head === undefined,
-                  title: git.head === null || git.head === undefined
-                    ? tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.')
-                    : undefined,
-                },
-                tr('details.newWorktree', 'New worktree…'),
+                'div',
+                { className: 'dbs-search' },
+                h(SearchIcon, { size: 14 }),
+                h('input', {
+                  ref: searchInputRef,
+                  type: 'search',
+                  'aria-label': tr('branches.search', 'Search or switch to another branch…'),
+                  placeholder: tr('branches.search', 'Search or switch to another branch…'),
+                  value: branchQuery,
+                  autoComplete: 'off',
+                  spellCheck: false,
+                  disabled: switching,
+                  onChange: (event) => { setBranchQuery(event.currentTarget.value); setSwitchError(null) },
+                }),
               ),
             ),
+            switching
+              ? h(
+                  'div',
+                  { className: 'dbs-branch-note dbs-state-row', role: 'status' },
+                  h('span', { className: 'dbs-spinner', 'aria-hidden': true }),
+                  h('span', null, tr('branches.switchingTo', 'Switching to {branch}…', { branch: switchTarget })),
+                )
+              : null,
+            switchError !== null
+              ? h('div', { className: 'dbs-form-error', role: 'alert', style: { marginTop: '8px' } }, switchError)
+              : null,
+            h('div', { className: 'dbs-branch-scroll' }, branchListContent),
+            h('div', { className: 'dbs-form-hint', style: { marginTop: '8px' } }, tr('branches.tip', 'Click a branch to switch. If local changes conflict, Git refuses and nothing is discarded.')),
             h(
               'div',
               { className: 'dbs-foot' },
-              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · switching and worktree creation change the local project')),
               h(
                 'div',
-                { className: 'dbs-actions' },
+                { className: 'dbs-actions', style: { marginLeft: 'auto' } },
                 typeof git.branch === 'string' && git.branch !== ''
                   ? h(
                       'button',
-                      { type: 'button', className: 'dbs-btn', onClick: onCopy, title: tr('popover.copy', 'Copy branch') },
+                      { type: 'button', className: 'dbs-btn', onClick: onCopy, disabled: switching, title: tr('popover.copy', 'Copy branch') },
                       copied === 'copied'
                         ? tr('popover.copied', 'Copied')
                         : copied === 'failed'
@@ -2005,6 +2184,19 @@ window.__ModuleLoader__.load({
                     )
                   : null,
                 refreshButton,
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dbs-btn dbs-btn-accent',
+                    onClick: openWorktreeView,
+                    disabled: switching || git.head === null || git.head === undefined,
+                    title: git.head === null || git.head === undefined
+                      ? tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.')
+                      : undefined,
+                  },
+                  tr('details.newWorktree', 'New worktree…'),
+                ),
               ),
             ),
           )
@@ -2016,9 +2208,7 @@ window.__ModuleLoader__.load({
             ? tr('diff.title', 'File diff')
             : view === 'worktree'
               ? tr('worktree.title', 'New worktree')
-              : view === 'switch'
-                ? tr('switch.title', 'Switch branch')
-                : tr('popover.title', 'Current branch')
+              : tr('popover.title', 'Current branch')
         popover = h(
           'div',
           {
