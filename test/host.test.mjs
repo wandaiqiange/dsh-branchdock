@@ -7,10 +7,12 @@ import {
   BRANCHES_PATH,
   CHANGES_PATH,
   createSessionResource,
+  createSwitchHandler,
   createStatusResource,
   createWorktreeHandler,
   DIFF_PATH,
   STATUS_PATH,
+  SWITCH_PATH,
   WORKTREE_PATH,
 } from '../index.js'
 
@@ -177,7 +179,7 @@ test('the Host plugin wires the exact authenticated-by-default route and removes
   }
   apply(ctx, { gitCommand: 'definitely-no-such-git-executable-8e2a', timeoutMs: 500, cacheTtlMs: 10 })
   assert.deepEqual(injectedDeps, ['webServer'])
-  assert.deepEqual([...routes.keys()], [STATUS_PATH, BRANCHES_PATH, CHANGES_PATH, DIFF_PATH, WORKTREE_PATH])
+  assert.deepEqual([...routes.keys()], [STATUS_PATH, BRANCHES_PATH, CHANGES_PATH, DIFF_PATH, WORKTREE_PATH, SWITCH_PATH])
   const route = routes.get(STATUS_PATH)
   assert.equal(route.kind, 'exact')
   assert.equal(route.auth, undefined, 'the web server default (required auth) must stay in force')
@@ -192,6 +194,10 @@ test('the Host plugin wires the exact authenticated-by-default route and removes
   assert.equal(worktreeRoute.kind, 'exact')
   assert.equal(worktreeRoute.auth, undefined)
   assert.equal(typeof worktreeRoute.handler, 'function')
+  const switchRoute = routes.get(SWITCH_PATH)
+  assert.equal(switchRoute.kind, 'exact')
+  assert.equal(switchRoute.auth, undefined)
+  assert.equal(typeof switchRoute.handler, 'function')
 
   const local = await route.resource(request())
   assert.equal(local.status, 200)
@@ -379,4 +385,83 @@ test('worktree handler validates requests and delegates to the DSH worktree serv
   const invalid = await callWorktree(handler, 'POST', { sessionId: 's1', name: '../bad' })
   assert.equal(invalid.status, 400)
   assert.equal(invalid.body.error.code, 'WORKTREE_INVALID_ARGUMENT')
+})
+
+test('branch switch handler validates the ref and delegates to the checked switch operation', async () => {
+  const calls = []
+  let outcome = { kind: 'switched', branch: 'feature/x', ref: 'refs/heads/feature/x', tracking: false }
+  const resolveSession = (id) => {
+    if (id === 's1') return { ok: true, cwd: 'C:\\work\\repo' }
+    if (id === 'remote') return { ok: true, unsupported: { kind: 'unsupported', reason: 'remote-host' } }
+    return { ok: false, code: 'session-not-found', message: 'Session is not live' }
+  }
+  const handler = createSwitchHandler({
+    resolveSession,
+    performSwitch: async (cwd, ref) => {
+      calls.push({ cwd, ref })
+      return outcome
+    },
+  })
+  const call = async (method, body) => {
+    const req = httpRequest(method, body)
+    const { state, res } = httpResponse()
+    await handler(req, res)
+    return state
+  }
+
+  const get = await call('GET')
+  assert.equal(get.status, 405)
+  assert.equal(get.headers.allow, 'POST')
+  assert.equal(get.body.error.code, 'method-not-allowed')
+
+  const malformed = await call('POST', '{bad')
+  assert.equal(malformed.status, 400)
+  assert.equal(malformed.body.error.code, 'bad-request')
+
+  assert.equal((await call('POST', {})).status, 400)
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'feature/x' })).status, 400)
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'refs/heads/' })).status, 400)
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'refs/tags/v1' })).status, 400)
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'refs/heads/main --force' })).status, 400)
+  assert.equal(calls.length, 0)
+
+  const missing = await call('POST', { sessionId: 'gone', branch: 'refs/heads/main' })
+  assert.equal(missing.status, 404)
+  assert.equal(missing.body.error.code, 'session-not-found')
+
+  const remote = await call('POST', { sessionId: 'remote', branch: 'refs/heads/main' })
+  assert.equal(remote.status, 409)
+  assert.equal(remote.body.error.code, 'unsupported')
+  assert.equal(calls.length, 0)
+
+  const local = await call('POST', { sessionId: 's1', branch: 'refs/heads/feature/x' })
+  assert.equal(local.status, 200)
+  assert.deepEqual(local.body, {
+    ok: true,
+    data: { kind: 'switched', branch: 'feature/x', ref: 'refs/heads/feature/x', tracking: false },
+  })
+  assert.deepEqual(calls.at(-1), { cwd: 'C:\\work\\repo', ref: 'refs/heads/feature/x' })
+
+  outcome = { kind: 'switched', branch: 'remote-only', ref: 'refs/remotes/origin/remote-only', tracking: true }
+  const remoteOnly = await call('POST', { sessionId: 's1', branch: 'refs/remotes/origin/remote-only' })
+  assert.equal(remoteOnly.status, 200)
+  assert.equal(remoteOnly.body.data.tracking, true)
+  assert.equal(remoteOnly.body.data.branch, 'remote-only')
+  assert.deepEqual(calls.at(-1), { cwd: 'C:\\work\\repo', ref: 'refs/remotes/origin/remote-only' })
+
+  outcome = { kind: 'error', code: 'switch-failed', message: 'error: Your local changes to the following files would be overwritten by checkout:' }
+  const failed = await call('POST', { sessionId: 's1', branch: 'refs/heads/other' })
+  assert.equal(failed.status, 409)
+  assert.equal(failed.body.ok, false)
+  assert.equal(failed.body.error.code, 'switch-failed')
+  assert.match(failed.body.error.message, /overwritten by checkout/)
+
+  outcome = { kind: 'error', code: 'switch-branch-not-found', message: 'The selected local branch no longer exists' }
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'refs/heads/gone' })).status, 404)
+  outcome = { kind: 'error', code: 'switch-invalid-branch', message: 'Invalid branch name' }
+  assert.equal((await call('POST', { sessionId: 's1', branch: 'refs/heads/-bad' })).status, 400)
+  outcome = { kind: 'error', code: 'switch-local-exists', message: 'A local branch already exists' }
+  const exists = await call('POST', { sessionId: 's1', branch: 'refs/remotes/origin/main' })
+  assert.equal(exists.status, 409)
+  assert.equal(exists.body.error.code, 'switch-local-exists')
 })

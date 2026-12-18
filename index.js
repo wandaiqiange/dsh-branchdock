@@ -19,6 +19,7 @@ import {
   readFileDiff,
   readWorkingTreeChanges,
   safeMessage,
+  switchBranch,
 } from './git.js'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -35,6 +36,7 @@ export const BRANCHES_PATH = '/dsh-branch-status/branches'
 export const CHANGES_PATH = '/dsh-branch-status/changes'
 export const DIFF_PATH = '/dsh-branch-status/diff'
 export const WORKTREE_PATH = '/dsh-branch-status/worktree'
+export const SWITCH_PATH = '/dsh-branch-status/switch'
 
 const DEFAULT_CACHE_TTL_MS = 1500
 const MAX_CACHE_ENTRIES = 200
@@ -488,6 +490,95 @@ export function createWorktreeHandler(dependencies) {
 }
 
 /**
+ * Create the POST endpoint that switches the Session's checkout to an existing
+ * local branch, or creates a local tracking branch for a remote-tracking ref.
+ * The browser supplies only a Session id and a full branch ref; the branch
+ * must exist in the repository's own listing and no force/discard option is
+ * ever used.
+ *
+ * @param {{
+ *   resolveSession: (sessionId: string) => ({ ok: true, cwd: string } | { ok: true, unsupported: object } | { ok: false, code: string, message: string }),
+ *   performSwitch: (cwd: string, ref: string) => Promise<{ kind: 'switched', branch: string, ref?: string, tracking?: boolean } | { kind: 'error', code: string, message: string }>,
+ * }} dependencies Directory lookup and the switch operation.
+ * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>} Web route handler.
+ */
+export function createSwitchHandler(dependencies) {
+  return async function switchHandler(req, res) {
+    const method = String(req?.method ?? 'GET').toUpperCase()
+    if (method !== 'POST') {
+      sendJson(res, { ok: false, error: { code: 'method-not-allowed', message: 'Use POST' } }, 405, { allow: 'POST' })
+      return
+    }
+    let body
+    try {
+      body = await readJsonBody(req, MAX_BODY_BYTES)
+    } catch (error) {
+      const status = typeof error?.status === 'number' ? error.status : 400
+      sendJson(res, { ok: false, error: { code: error?.code ?? 'bad-request', message: safeMessage(error) } }, status)
+      return
+    }
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
+    if (!SESSION_ID.test(sessionId)) {
+      sendJson(res, { ok: false, error: { code: 'invalid-session', message: 'A valid sessionId is required' } }, 400)
+      return
+    }
+    const ref = typeof body.branch === 'string' ? body.branch : ''
+    const validRef = (ref.startsWith('refs/heads/') && ref.length > 'refs/heads/'.length)
+      || (ref.startsWith('refs/remotes/') && ref.length > 'refs/remotes/'.length)
+    if (!validRef || ref.length > 500 || /[\s\0]/.test(ref)) {
+      sendJson(res, { ok: false, error: { code: 'switch-invalid-branch', message: 'A branch ref under refs/heads/ or refs/remotes/ is required' } }, 400)
+      return
+    }
+    let resolved
+    try {
+      resolved = dependencies.resolveSession(sessionId)
+    } catch (error) {
+      sendJson(res, { ok: false, error: { code: 'internal', message: safeMessage(error) } }, 500)
+      return
+    }
+    if (!resolved.ok) {
+      sendJson(res, { ok: false, error: { code: resolved.code, message: resolved.message } }, resolved.code === 'session-not-found' ? 404 : 409)
+      return
+    }
+    if (resolved.unsupported !== undefined) {
+      sendJson(res, { ok: false, error: { code: 'unsupported', message: 'Branch switching is only available for local checkouts' } }, 409)
+      return
+    }
+    let result
+    try {
+      result = await dependencies.performSwitch(resolved.cwd, ref)
+    } catch (error) {
+      sendJson(res, { ok: false, error: { code: 'switch-failed', message: safeMessage(error) } }, 409)
+      return
+    }
+    if (result !== null && typeof result === 'object' && result.kind === 'switched') {
+      sendJson(res, {
+        ok: true,
+        data: {
+          kind: 'switched',
+          branch: result.branch,
+          ref: typeof result.ref === 'string' ? result.ref : ref,
+          tracking: result.tracking === true,
+        },
+      }, 200)
+      return
+    }
+    const code = result !== null && typeof result === 'object' && typeof result.code === 'string' ? result.code : 'switch-failed'
+    const message = result !== null && typeof result === 'object' && typeof result.message === 'string'
+      ? result.message
+      : 'Could not switch branches'
+    const status = code === 'switch-branch-not-found'
+      ? 404
+      : code === 'switch-invalid-branch'
+        ? 400
+        : code === 'timeout'
+          ? 504
+          : 409
+    sendJson(res, { ok: false, error: { code, message } }, status)
+  }
+}
+
+/**
  * Register the endpoints. Cordis owns the disposers through `ctx.inject`; the
  * web server removes nothing on unload by itself.
  *
@@ -566,6 +657,10 @@ export function apply(ctx, config = {}) {
     },
     getWorktrees: () => (typeof ctx.get === 'function' ? ctx.get('worktrees') : undefined),
   })
+  const switchHandler = createSwitchHandler({
+    resolveSession,
+    performSwitch: (cwd, ref) => switchBranch(cwd, ref, readOptions),
+  })
 
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(
@@ -587,6 +682,10 @@ export function apply(ctx, config = {}) {
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: WORKTREE_PATH, handler: worktreeHandler }),
       'dsh-branch-status: worktree creation endpoint',
+    )
+    webCtx.effect(
+      () => webCtx.webServer.register({ kind: 'exact', path: SWITCH_PATH, handler: switchHandler }),
+      'dsh-branch-status: branch switch endpoint',
     )
   })
 }

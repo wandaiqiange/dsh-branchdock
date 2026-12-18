@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "New-session branch badge",
-    "description": "Shows the current Git branch, uncommitted changes and ahead/behind counts while composing a New Session. Click the badge for repository, commit, upstream and working-tree details, view read-only diffs of changed files, or create a new branch and linked worktree from a chosen base and enter it. Never switches the original branch and sends no model request."
+    "description": "Shows the current Git branch, uncommitted changes and ahead/behind counts while composing a New Session. Click the badge for details, read-only diffs, switching the project's checkout to another branch, or creating a new branch and linked worktree from a chosen base. Branch switching never discards uncommitted changes and no model request is made."
   }
 }

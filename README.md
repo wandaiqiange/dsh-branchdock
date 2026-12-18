@@ -1,8 +1,8 @@
 # dsh-branch-status
 
-在 DeepSeek Harness（DSH）的**新建会话**页直接显示当前工作区的 Git 分支；点开徽标可以查看仓库、上游与本地改动，查看改动文件的只读 diff，或基于所选基分支**新建一条分支和 worktree 并立即在新检出中开始会话**。
+在 DeepSeek Harness（DSH）的**新建会话**页直接显示当前工作区的 Git 分支；点开徽标可以查看仓库、上游与本地改动，查看改动文件的只读 diff，**把当前工程切换到另一个分支**，或基于所选基分支**新建一条分支和 worktree 并立即在新检出中开始会话**。
 
-*Git branch badge for the DSH New Session screen: see the current branch and uncommitted changes at a glance, inspect read-only diffs, and optionally create a new branch + linked worktree before the first message. No model request is made.*
+*Git branch badge for the DSH New Session screen: see the current branch and uncommitted changes at a glance, inspect read-only diffs, switch to another branch, or create a new branch + linked worktree before the first message. No model request is made.*
 
 ## 作用
 
@@ -22,8 +22,20 @@
 - **上游分支**：上游名称，以及“与上游同步 / 领先 N / 落后 N / 领先 A，落后 B”；未设置上游时给出提示。领先/落后按本地远端跟踪引用计算，不会联网刷新。
 - **工作区改动**：`已暂存`、`未暂存`、`未跟踪`、`冲突` 的数量；有改动时可点 **查看改动…**。
 - 链接工作树（linked worktree）显示“链接工作树”标签；分离头指针（detached HEAD）显示“游离 HEAD”标签和提交哈希。
+- **切换分支…**：把当前工程切换到另一个本地分支，或为远端跟踪分支创建同名的本地跟踪分支。
 - **新建工作树…**：选择基分支并可选填新分支名，创建并进入新的 worktree。
 - 浮层底部提供“复制分支名”和“刷新”；按 `Esc`、点击关闭按钮或浮层外部即可关闭。
+
+### 切换分支
+
+在详情浮层点 **切换分支…**，选择目标分支后点 **切换分支**：
+
+- 列出除当前分支外的本地分支；仅存在于远端跟踪引用中的分支也可选，选择后会创建一个同名的本地跟踪分支并切换过去（`git switch --create <名字> --track <远端引用>`）。
+- 切换前会用只读分支列表校验目标引用；不存在的分支、已经存在同名本地分支的远端引用会被拒绝并给出原因。
+- **不安全覆盖**：插件只执行 `git switch`，从不带 `--force`、`--discard-changes`、`--merge`、`--orphan` 或 `git stash`。如果未提交改动与新分支冲突，Git 会拒绝切换，表单显示失败原因，当前分支和改动保持原状；若改动可以无冲突地随分支带走，则按 Git 默认行为保留在工作区。
+- 不会自动 `fetch`：远端跟踪分支使用本机已有的远端跟踪引用；要获取远端最新内容请先自行 `git fetch`。
+- 切换会修改当前工程的检出，影响所有正使用该工作区的会话。成功后详情徽标刷新为新分支并显示“已切换到分支 …”。
+- 如果目标分支已被另一个 worktree 检出，Git 会拒绝并返回原因，插件原样显示。
 
 ### 查看改动（只读）
 
@@ -45,9 +57,9 @@
 
 ## 行为与边界
 
-- **分支查询只读**：状态、分支列表、改动列表和 diff 只执行只读 Git 命令（`status`、`rev-parse`、`for-each-ref`、`diff`），不切换、创建或删除分支，不执行 `fetch/pull/push`。
-- **唯一会写入的操作是“创建工作树”**：它由 DSH 的 `worktrees` 服务完成（需要 profile 启用实验性工作树服务，例如通过 `@deepseek-ai/dsh-experimental-tool-worktree` bundle）。插件不直接执行任何 Git 写命令。
-- **不经过模型**：徽标、详情、diff 与工作树创建都不进入会话提示词、不消耗模型请求；创建成功后 DSH 工作树服务会按它自己的机制在会话日志中留下记录。
+- **查询只读**：状态、分支列表、改动列表和 diff 只执行只读 Git 命令（`status`、`rev-parse`、`for-each-ref`、`diff`），不执行 `fetch/pull/push`。
+- **会写入本地工程的操作只有两个**：① **切换分支**——在校验目标引用后执行 `git switch`（可能创建本地跟踪分支）；② **创建工作树**——由 DSH 的 `worktrees` 服务完成（需要 profile 启用实验性工作树服务，例如通过 `@deepseek-ai/dsh-experimental-tool-worktree` bundle），插件本身不直接执行 Git 写命令。两个操作都不会强制丢弃未提交改动。
+- **不经过模型**：徽标、详情、diff、切换分支与工作树创建都不进入会话提示词、不消耗模型请求；切换分支由 `git switch` 记录在仓库自身，创建工作树由 DSH 工作树服务按它自己的机制在会话日志中留下记录。
 - **自动更新**：挂载时读取一次；停留在新建会话页时每 15 秒刷新；窗口重新获得焦点、页面重新可见、打开详情或手动点“刷新”时立即刷新。Host 端有 1.5 秒短缓存。
 - **范围**：分支、领先/落后与改动统计针对工作区所在的 Git 检出；工作区是仓库子目录时仍显示整个仓库的当前分支。改动文件的路径相对仓库根目录。
 - **非 Git 目录**：工作区不是 Git 仓库（或位于裸仓库中）时徽标隐藏。当前会话通过远程执行主机运行时，不读取本机同名路径，而是显示无法读取的原因。
@@ -98,24 +110,25 @@ DSH 的 `worktrees` 服务内部用 `node` 分配目录。某些 Desktop 安装�
 
 | 文件 | 作用 |
 | --- | --- |
-| [`index.js`](index.js) | Host 插件：注册 `GET /dsh-branch-status/status`、`/branches`、`/changes`、`/diff` 与 `POST /worktree`；所有端点只接受 DSH 会话 id，由 Host 从 `workingDirectory` 解析该会话真正的目录 |
-| [`git.js`](git.js) | 只读 Git 查询与解析：`status --porcelain=v2`、分支列表、改动文件列表、逐文件 diff |
-| [`client.js`](client.js) | 注册到 `conversation.hero.options` 插槽的徽标、详情浮层、改动/差异视图与工作树表单 |
+| [`index.js`](index.js) | Host 插件：注册 `GET /dsh-branch-status/status`、`/branches`、`/changes`、`/diff` 与 `POST /worktree`、`/switch`；所有端点只接受 DSH 会话 id，由 Host 从 `workingDirectory` 解析该会话真正的目录 |
+| [`git.js`](git.js) | Git 查询与解析：`status --porcelain=v2`、分支列表、改动文件列表、逐文件 diff，以及带校验的 `git switch` |
+| [`client.js`](client.js) | 注册到 `conversation.hero.options` 插槽的徽标、详情浮层、改动/差异视图、切换分支与工作树表单 |
 | [`locale/`](locale/) | 插件页的中英文标题与说明 |
 | [`market/index.json`](market/index.json) | 可选的插件市场索引 |
-| [`test/`](test/) | 解析、真实仓库集成、HTTP 契约、工作树处理器与插件接线测试 |
+| [`test/`](test/) | 解析、真实仓库集成（含切换分支/冲突拒绝/跟踪分支）、HTTP 契约、切换与工作树处理器、插件接线测试 |
 | [`package.json`](package.json) | bundle 与 Web Client 清单、版本与兼容范围 |
 | [`cordis.patch.yml`](cordis.patch.yml) | 将 Host 插件行插入 DSH profile 的补丁 |
 | [`icon.svg`](icon.svg) | 插件图标 |
 
 - 插件没有运行时第三方依赖，也无需构建步骤。
-- 所有端点沿用 DSH Web 服务器默认的登录鉴权，没有匿名访问；浏览器只能提交会话 id，不能提交任意路径。`POST /worktree` 的基分支只接受 `refs/heads/*` 与 `refs/remotes/*` 引用，新分支名与目标路径由 DSH 工作树服务校验。
+- 所有端点沿用 DSH Web 服务器默认的登录鉴权，没有匿名访问；浏览器只能提交会话 id、引用和分支名，不能提交任意路径。`POST /worktree` 与 `POST /switch` 的引用只接受 `refs/heads/*` 与 `refs/remotes/*`；工作树的新分支名与目标路径由 DSH 工作树服务校验，切换目标必须存在于当前仓库的分支列表中。
 - Client 不读取其他插件的 DOM，只通过插槽渲染自己的界面，使用 `--dsw-alias-*` 主题令牌。
 
 ## 已知限制
 
 - 只支持**本机**工程：会话若通过 SSH 等远程执行主机运行，不提供分支、改动或工作树操作。
-- 只**展示、查看与创建 worktree**：不提供切换已有分支、检出其他分支、进入/退出已有工作树或清理工作树的管理界面。需要这些操作时请使用终端、IDE 或 DSH 的工作树工具。
+- 不提供进入、退出、恢复或清理已有工作树的管理界面；这些操作请使用终端、IDE 或 DSH 的工作树工具。
+- 切换分支不自动 `fetch`，也不提供切换到某个提交的游离 HEAD 模式；目标必须是本地分支或可创建本地跟踪分支的远端跟踪引用。冲突时不会强制切换或自动 stash。
 - 本地改动视图是只读的：不提供暂存、取消暂存、还原、丢弃或编辑文件。
 - 不包含 PR/MR、代码审查、检查状态或代码托管集成。
 - 按设计，新建工作树只会从所选提交创建，不会携带原检出的未提交改动；需要保留的内容请先在原检出中提交。

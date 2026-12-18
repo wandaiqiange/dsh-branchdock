@@ -507,3 +507,75 @@ export async function readFileDiff(cwd, filePath, options = {}) {
     binary,
   }
 }
+
+/**
+ * Switch the checkout containing `cwd` to a local branch, or create and
+ * switch to a local tracking branch for a remote-tracking ref. The target ref
+ * must exist in the current repository's branch listing. No force, discard,
+ * reset or stash option is ever passed: Git refuses a switch that would
+ * overwrite local changes. The switch may take longer than a read, so it gets
+ * at least 60 seconds even when the read deadline is shorter.
+ *
+ * @param {string} cwd Session working directory.
+ * @param {string} ref Full ref: `refs/heads/<name>` or `refs/remotes/<remote>/<branch>`.
+ * @param {{ gitCommand?: string, timeoutMs?: number }} options Executable and read deadline.
+ * @returns {Promise<{ kind: 'switched', branch: string, ref: string, tracking: boolean } | { kind: 'error', code: string, message: string }>} Outcome.
+ */
+export async function switchBranch(cwd, ref, options = {}) {
+  const gitCommand = typeof options.gitCommand === 'string' && options.gitCommand !== '' ? options.gitCommand : DEFAULT_GIT_COMMAND
+  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS
+  const missing = missingDirectoryError(cwd)
+  if (missing !== null) return missing
+  if (typeof ref !== 'string' || ref === '' || /[\s\0]/.test(ref) || ref.length > 500) {
+    return { kind: 'error', code: 'switch-invalid-branch', message: 'A branch must be selected' }
+  }
+  const branches = await listBranches(cwd, { gitCommand, timeoutMs })
+  if (branches.kind === 'notGit') {
+    return { kind: 'error', code: 'switch-not-git', message: 'This workspace is not inside a Git repository' }
+  }
+  if (branches.kind !== 'branches') return branches
+
+  let localName
+  let startPoint = null
+  let trackingRef = null
+  if (ref.startsWith('refs/heads/')) {
+    const found = branches.local.find(branch => branch.ref === ref)
+    if (found === undefined) {
+      return { kind: 'error', code: 'switch-branch-not-found', message: 'The selected local branch no longer exists' }
+    }
+    localName = found.name
+  } else if (ref.startsWith('refs/remotes/')) {
+    const found = branches.remotes.find(branch => branch.ref === ref)
+    if (found === undefined) {
+      return { kind: 'error', code: 'switch-branch-not-found', message: 'The selected remote branch no longer exists' }
+    }
+    const slash = found.name.indexOf('/')
+    const suffix = slash >= 0 ? found.name.slice(slash + 1) : ''
+    if (suffix === '' || suffix.startsWith('-')) {
+      return { kind: 'error', code: 'switch-invalid-branch', message: 'The remote branch cannot be used as a local branch name' }
+    }
+    if (branches.local.some(branch => branch.name === suffix)) {
+      return { kind: 'error', code: 'switch-local-exists', message: `A local branch named ${suffix} already exists; select it under Local branches` }
+    }
+    localName = suffix
+    startPoint = found.name
+    trackingRef = found.ref
+  } else {
+    return { kind: 'error', code: 'switch-invalid-branch', message: 'A branch must be selected' }
+  }
+  if (localName.startsWith('-')) {
+    return { kind: 'error', code: 'switch-invalid-branch', message: 'Invalid branch name' }
+  }
+
+  // git switch is deliberate: no --force, --discard-changes, --merge or --orphan.
+  // If local changes conflict, Git exits non-zero and leaves the checkout unchanged.
+  const args = startPoint === null
+    ? ['switch', localName]
+    : ['switch', '--create', localName, '--track', startPoint]
+  const result = await runGit(cwd, args, { gitCommand, timeoutMs: Math.max(timeoutMs, 60000) })
+  if (!result.ok) {
+    if (result.code === 'exit') return { kind: 'error', code: 'switch-failed', message: result.message }
+    return { kind: 'error', code: result.code, message: result.message }
+  }
+  return { kind: 'switched', branch: localName, ref, tracking: trackingRef !== null }
+}

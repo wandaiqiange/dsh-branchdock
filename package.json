@@ -1,7 +1,7 @@
 {
   "name": "dsh-branch-status",
-  "version": "0.2.1",
-  "description": "Show the current Git branch on the DSH New Session screen, inspect uncommitted changes, and start the session in a new Git worktree.",
+  "version": "0.3.0",
+  "description": "Show the current Git branch on the DSH New Session screen, inspect uncommitted changes, switch branches, and start the session in a new Git worktree.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -10,6 +10,8 @@
     "git-branch",
     "git-worktree",
     "worktree",
+    "git-switch",
+    "checkout",
     "diff",
     "new-session",
     "plugin"

@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
     const CHANGES_ENDPOINT = '/dsh-branch-status/changes'
     const DIFF_ENDPOINT = '/dsh-branch-status/diff'
     const WORKTREE_ENDPOINT = '/dsh-branch-status/worktree'
+    const SWITCH_ENDPOINT = '/dsh-branch-status/switch'
     const POLL_MS = 15000
     const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
 
@@ -52,7 +53,7 @@ window.__ModuleLoader__.load({
       'popover.worktreeTitle': '此目录是链接到主仓库的 Git 工作树。',
       'popover.detachedBadge': '游离 HEAD',
       'popover.detachedNote': 'HEAD 未指向任何分支。',
-      'popover.note': '详情只读 · 新建工作树会创建独立检出',
+      'popover.note': '详情只读 · 切换分支与新建工作树会修改本地工程',
       'popover.refresh': '刷新',
       'popover.refreshing': '刷新中…',
       'popover.copy': '复制分支名',
@@ -114,6 +115,24 @@ window.__ModuleLoader__.load({
       'worktree.error.agent': '会话尚未就绪，请稍后再试。',
       'worktree.error.command': 'Git 操作失败：{message}',
       'worktree.error.generic': '创建工作树失败。',
+      'details.switchBranch': '切换分支…',
+      'notice.branchSwitched': '已切换到分支 {branch}',
+      'switch.title': '切换分支',
+      'switch.targetLabel': '目标分支',
+      'switch.placeholder': '选择要切换到的分支…',
+      'switch.remoteGroup': '远端分支（创建本地跟踪分支）',
+      'switch.hint': '切换会更新当前工程的检出分支。未提交的改动不会自动丢弃；如果与新分支冲突，Git 会拒绝切换。选择远端分支会创建一个同名的本地跟踪分支。',
+      'switch.submit': '切换分支',
+      'switch.switching': '正在切换分支…',
+      'switch.workingHint': '正在检出文件，请保持页面打开。',
+      'switch.none': '没有其他可切换的分支。',
+      'switch.loading': '正在读取分支…',
+      'switch.error.invalid': '请选择要切换到的分支。',
+      'switch.error.notFound': '所选分支已不存在，请重新打开列表后再试。',
+      'switch.error.localExists': '已存在同名本地分支，请在“本地分支”里选择它。',
+      'switch.error.failed': '切换分支失败：{message}',
+      'switch.error.generic': '切换分支失败。',
+      'switch.error.notGit': '当前工作区不是 Git 仓库，无法切换分支。',
     }
 
     const en = {
@@ -151,7 +170,7 @@ window.__ModuleLoader__.load({
       'popover.worktreeTitle': 'This directory is a Git worktree linked to a main repository.',
       'popover.detachedBadge': 'Detached HEAD',
       'popover.detachedNote': 'HEAD does not point to a branch.',
-      'popover.note': 'Details are read-only · worktree creation makes a separate checkout',
+      'popover.note': 'Details are read-only · switching and worktree creation change the local project',
       'popover.refresh': 'Refresh',
       'popover.refreshing': 'Refreshing…',
       'popover.copy': 'Copy branch',
@@ -213,6 +232,24 @@ window.__ModuleLoader__.load({
       'worktree.error.agent': 'The session is not ready yet. Please retry shortly.',
       'worktree.error.command': 'Git failed: {message}',
       'worktree.error.generic': 'Could not create the worktree.',
+      'details.switchBranch': 'Switch branch…',
+      'notice.branchSwitched': 'Switched to branch {branch}',
+      'switch.title': 'Switch branch',
+      'switch.targetLabel': 'Target branch',
+      'switch.placeholder': 'Choose a branch to switch to…',
+      'switch.remoteGroup': 'Remote branches (local tracking branch created)',
+      'switch.hint': 'Switching updates the checkout of the current project. Uncommitted changes are never discarded; if they conflict, Git refuses the switch. Choosing a remote branch creates a local tracking branch with the same name.',
+      'switch.submit': 'Switch branch',
+      'switch.switching': 'Switching branch…',
+      'switch.workingHint': 'Checking out files; keep this page open.',
+      'switch.none': 'There are no other branches to switch to.',
+      'switch.loading': 'Reading branches…',
+      'switch.error.invalid': 'Choose a branch to switch to.',
+      'switch.error.notFound': 'The selected branch no longer exists. Reopen the list and try again.',
+      'switch.error.localExists': 'A local branch with that name already exists; select it under Local branches.',
+      'switch.error.failed': 'Could not switch branches: {message}',
+      'switch.error.generic': 'Could not switch branches.',
+      'switch.error.notGit': 'This workspace is not a Git repository, so branches cannot be switched.',
     }
 
     const CSS = `
@@ -373,6 +410,10 @@ window.__ModuleLoader__.load({
   border-color: var(--dsw-alias-border-l2);
 }
 .dbs-widebtn:disabled { opacity: 0.55; cursor: default; }
+.dbs-wide-actions { display: flex; gap: 6px; margin-top: 10px; }
+.dbs-wide-actions .dbs-widebtn {
+  flex: 1 1 0; width: auto; min-width: 0; margin-top: 0; padding-left: 6px; padding-right: 6px;
+}
 .dbs-notice {
   display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 8px 10px;
   border-radius: 8px; color: var(--dsw-alias-state-success-primary);
@@ -624,6 +665,11 @@ window.__ModuleLoader__.load({
       return fetchJsonData(WORKTREE_ENDPOINT, { method: 'POST', body: JSON.stringify({ sessionId, ...request }) })
     }
 
+    /** @param {string} sessionId Session id. @param {string} branch Full branch ref. @returns {Promise<object>} Switch outcome. */
+    function requestSwitch(sessionId, branch) {
+      return fetchJsonData(SWITCH_ENDPOINT, { method: 'POST', body: JSON.stringify({ sessionId, branch }) })
+    }
+
     function Svg({ size, children, ...rest }) {
       return h(
         'svg',
@@ -746,6 +792,30 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * @param {unknown} error Branch switch HTTP failure.
+     * @param {(key: string, fallback: string, vars?: object) => string} tr Translator.
+     * @returns {string} Localized explanation.
+     */
+    function branchSwitchErrorText(error, tr) {
+      const code = error !== null && typeof error === 'object' ? error.code : undefined
+      const message = error instanceof Error
+        ? error.message
+        : error !== null && typeof error === 'object' && typeof error.message === 'string'
+          ? error.message
+          : ''
+      if (code === 'switch-invalid-branch' || code === 'invalid-branch') return tr('switch.error.invalid', 'Choose a branch to switch to.')
+      if (code === 'switch-branch-not-found') return tr('switch.error.notFound', 'The selected branch no longer exists. Reopen the list and try again.')
+      if (code === 'switch-local-exists') return tr('switch.error.localExists', 'A local branch with that name already exists; select it under Local branches.')
+      if (code === 'directory-missing' || code === 'no-directory') return tr('error.directoryMissing', "This session's working directory is missing or was removed. Choose a workspace again or start a new session.")
+      if (code === 'switch-not-git') return tr('switch.error.notGit', 'This workspace is not a Git repository, so branches cannot be switched.')
+      if (code === 'switch-failed' || code === 'timeout' || code === 'git-unavailable' || code === 'output-too-large') {
+        return tr('switch.error.failed', 'Could not switch branches: {message}', { message })
+      }
+      if (message !== '') return message
+      return tr('switch.error.generic', 'Could not switch branches.')
+    }
+
+    /**
      * Describe where a checkout lives, without repeating the repository name
      * the row already shows above it. Long locations keep their last folders
      * and stay one line; the full checkout path remains the row's tooltip.
@@ -790,6 +860,9 @@ window.__ModuleLoader__.load({
       const [wtName, setWtName] = useState('')
       const [wtSubmitting, setWtSubmitting] = useState(false)
       const [wtError, setWtError] = useState(null)
+      const [switchRef, setSwitchRef] = useState('')
+      const [switching, setSwitching] = useState(false)
+      const [switchError, setSwitchError] = useState(null)
 
       const triggerRef = useRef(null)
       const popoverRef = useRef(null)
@@ -899,6 +972,9 @@ window.__ModuleLoader__.load({
         setWtName('')
         setWtSubmitting(false)
         setWtError(null)
+        setSwitchRef('')
+        setSwitching(false)
+        setSwitchError(null)
       }
 
       const loadBranchesForForm = () => {
@@ -997,6 +1073,50 @@ window.__ModuleLoader__.load({
               if (!alive.current) return
               setWtSubmitting(false)
               setWtError(worktreeErrorText(reason, tr))
+            },
+          )
+      }
+
+      const openSwitchView = () => {
+        const current = infoRef.current
+        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
+        clearNotice()
+        setView('switch')
+        setSwitchRef('')
+        setSwitchError(null)
+        setSwitching(false)
+        setBranchesState({ loading: false, data: null, error: null })
+        loadBranchesForForm()
+      }
+
+      const submitSwitch = (event) => {
+        if (event !== undefined && event !== null && typeof event.preventDefault === 'function') event.preventDefault()
+        if (switching || switchRef === '') return
+        const current = infoRef.current
+        if (current === null || typeof current !== 'object' || current.kind !== 'git') return
+        const ref = switchRef
+        setSwitching(true)
+        setSwitchError(null)
+        Promise.resolve()
+          .then(() => requestSwitch(sessionId, ref))
+          .then(
+            (result) => {
+              if (!alive.current) return
+              setSwitching(false)
+              abortViewRequest()
+              setView('details')
+              setSwitchRef('')
+              const branch = result !== null && typeof result === 'object' && typeof result.branch === 'string' && result.branch !== ''
+                ? result.branch
+                : ref.replace(/^refs\/(heads|remotes)\//, '')
+              clearNotice()
+              showNotice(tr('notice.branchSwitched', 'Switched to branch {branch}', { branch }))
+              loadRef.current(true, { silent: true })
+            },
+            (reason) => {
+              if (!alive.current) return
+              setSwitching(false)
+              setSwitchError(branchSwitchErrorText(reason, tr))
             },
           )
       }
@@ -1133,7 +1253,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', update)
           window.removeEventListener('scroll', update, true)
         }
-      }, [open, view, info, error, refreshing, notice, changesState, diffState, branchesState, wtError, wtSubmitting])
+      }, [open, view, info, error, refreshing, notice, changesState, diffState, branchesState, wtError, wtSubmitting, switchError, switching])
 
       const onTrigger = () => {
         if (open) {
@@ -1317,7 +1437,7 @@ window.__ModuleLoader__.load({
               : tr('popover.refresh', 'Refresh'),
         )
         const goBack = () => {
-          if (view === 'worktree' && wtSubmitting) return
+          if ((view === 'worktree' && wtSubmitting) || (view === 'switch' && switching)) return
           abortViewRequest()
           if (view === 'diff') {
             setView('changes')
@@ -1334,7 +1454,7 @@ window.__ModuleLoader__.load({
             'aria-label': tr('changes.back', 'Back'),
             title: tr('changes.back', 'Back'),
             onClick: goBack,
-            disabled: view === 'worktree' && wtSubmitting,
+            disabled: (view === 'worktree' && wtSubmitting) || (view === 'switch' && switching),
           },
           '←',
         )
@@ -1375,7 +1495,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'dbs-foot' },
-              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · worktree creation makes a separate checkout')),
+              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · switching and worktree creation change the local project')),
               h('div', { className: 'dbs-actions' }, refreshButton),
             ),
           )
@@ -1617,6 +1737,108 @@ window.__ModuleLoader__.load({
             subHeader(tr('worktree.title', 'New worktree')),
             h('div', { className: 'dbs-subbody' }, content),
           )
+        } else if (view === 'switch') {
+          const bs = branchesState
+          const currentBranch = typeof git.branch === 'string' && git.branch !== '' ? git.branch : null
+          let content
+          if (bs.loading) {
+            content = h(
+              'div',
+              { className: 'dbs-state', role: 'status' },
+              h('span', { className: 'dbs-state-row' }, h('span', { className: 'dbs-spinner', 'aria-hidden': true }), h('span', null, tr('switch.loading', 'Reading branches…'))),
+            )
+          } else if (bs.error !== null) {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, requestErrorText(bs.error, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'branches') {
+            const local = Array.isArray(bs.data.local) ? bs.data.local : []
+            const allRemotes = Array.isArray(bs.data.remotes) ? bs.data.remotes : []
+            const localOptions = local.filter(branch => branch.name !== currentBranch)
+            const localNames = new Set(local.map(branch => branch.name))
+            const remoteShortName = (name) => {
+              const slash = name.indexOf('/')
+              return slash >= 0 ? name.slice(slash + 1) : name
+            }
+            const remoteOptions = allRemotes.filter(branch => !localNames.has(remoteShortName(branch.name)))
+            if (localOptions.length === 0 && remoteOptions.length === 0) {
+              content = h('div', { className: 'dbs-state' }, h('span', { className: 'dbs-muted' }, tr('switch.none', 'There are no other branches to switch to.')))
+            } else {
+              const options = [
+                h('option', { key: 'placeholder', value: '' }, tr('switch.placeholder', 'Choose a branch to switch to…')),
+                localOptions.length > 0
+                  ? h('optgroup', { key: 'local', label: tr('worktree.localGroup', 'Local branches') }, localOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
+                  : null,
+                remoteOptions.length > 0
+                  ? h('optgroup', { key: 'remote', label: tr('switch.remoteGroup', 'Remote branches (local tracking branch created)') }, remoteOptions.map(branch => h('option', { key: branch.ref, value: branch.ref }, branch.name)))
+                  : null,
+              ]
+              content = h(
+                'form',
+                { className: 'dbs-form', onSubmit: submitSwitch },
+                h(
+                  'div',
+                  { className: 'dbs-field' },
+                  h('label', { className: 'dbs-field-label', htmlFor: `${popoverId}-switch` }, tr('switch.targetLabel', 'Target branch')),
+                  h(
+                    'select',
+                    {
+                      id: `${popoverId}-switch`,
+                      className: 'dbs-select',
+                      value: switchRef,
+                      disabled: switching,
+                      onChange: (event) => { setSwitchRef(event.currentTarget.value); setSwitchError(null) },
+                    },
+                    options,
+                  ),
+                ),
+                h('div', { className: 'dbs-form-hint' }, tr('switch.hint', 'Switching updates the checkout of the current project. Uncommitted changes are never discarded; if they conflict, Git refuses the switch. Choosing a remote branch creates a local tracking branch with the same name.')),
+                switchError !== null ? h('div', { className: 'dbs-form-error', role: 'alert' }, switchError) : null,
+                switching ? h('div', { className: 'dbs-form-hint', role: 'status' }, tr('switch.workingHint', 'Checking out files; keep this page open.')) : null,
+                h(
+                  'div',
+                  { className: 'dbs-form-actions' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dbs-btn',
+                      disabled: switching,
+                      onClick: () => {
+                        if (switching) return
+                        abortViewRequest()
+                        setView('details')
+                      },
+                    },
+                    tr('worktree.cancel', 'Cancel'),
+                  ),
+                  h(
+                    'button',
+                    { type: 'submit', className: 'dbs-primary', disabled: switching || bs.loading || switchRef === '', 'aria-busy': switching },
+                    switching ? tr('switch.switching', 'Switching branch…') : tr('switch.submit', 'Switch branch'),
+                  ),
+                ),
+              )
+            }
+          } else if (bs.data !== null && typeof bs.data === 'object' && bs.data.kind === 'error') {
+            content = h(
+              'div',
+              { className: 'dbs-state' },
+              h('span', { className: 'dbs-error-text' }, inspectErrorText(bs.data, tr)),
+              h('button', { type: 'button', className: 'dbs-primary', onClick: loadBranchesForForm }, tr('worktree.retry', 'Retry')),
+            )
+          } else {
+            content = h('div', { className: 'dbs-state' }, tr('error.generic', 'Could not read the current branch.'))
+          }
+          body = h(
+            React.Fragment,
+            null,
+            subHeader(tr('switch.title', 'Switch branch')),
+            h('div', { className: 'dbs-subbody' }, content),
+          )
         } else {
           const Row = (key, label, value) => h(
             'div',
@@ -1743,22 +1965,31 @@ window.__ModuleLoader__.load({
               ? h('div', { className: 'dbs-sub' }, tr('popover.detachedNote', 'HEAD does not point to any branch.'))
               : null,
             h(
-              'button',
-              {
-                type: 'button',
-                className: 'dbs-widebtn',
-                onClick: openWorktreeView,
-                disabled: git.head === null || git.head === undefined,
-                title: git.head === null || git.head === undefined
-                  ? tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.')
-                  : undefined,
-              },
-              tr('details.newWorktree', 'New worktree…'),
+              'div',
+              { className: 'dbs-wide-actions' },
+              h(
+                'button',
+                { type: 'button', className: 'dbs-widebtn', onClick: openSwitchView },
+                tr('details.switchBranch', 'Switch branch…'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dbs-widebtn',
+                  onClick: openWorktreeView,
+                  disabled: git.head === null || git.head === undefined,
+                  title: git.head === null || git.head === undefined
+                    ? tr('worktree.noCommit', 'This repository has no commits yet, so a worktree cannot be created.')
+                    : undefined,
+                },
+                tr('details.newWorktree', 'New worktree…'),
+              ),
             ),
             h(
               'div',
               { className: 'dbs-foot' },
-              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · worktree creation makes a separate checkout')),
+              h('span', { className: 'dbs-note' }, tr('popover.note', 'Details are read-only · switching and worktree creation change the local project')),
               h(
                 'div',
                 { className: 'dbs-actions' },
@@ -1785,7 +2016,9 @@ window.__ModuleLoader__.load({
             ? tr('diff.title', 'File diff')
             : view === 'worktree'
               ? tr('worktree.title', 'New worktree')
-              : tr('popover.title', 'Current branch')
+              : view === 'switch'
+                ? tr('switch.title', 'Switch branch')
+                : tr('popover.title', 'Current branch')
         popover = h(
           'div',
           {

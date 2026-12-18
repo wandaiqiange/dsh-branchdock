@@ -13,6 +13,7 @@ import {
   parseWorkingTreeFiles,
   readFileDiff,
   readWorkingTreeChanges,
+  switchBranch,
 } from '../git.js'
 
 const GIT = process.env.DSH_BRANCH_STATUS_TEST_GIT || 'git'
@@ -385,6 +386,66 @@ test('real repositories: branches, working tree file list and read-only diffs', 
 
     assert.deepEqual(await listBranches(plain), { kind: 'notGit' })
     assert.deepEqual(await readWorkingTreeChanges(plain), { kind: 'notGit' })
+  } finally {
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
+  }
+})
+
+test('real repositories: switchBranch switches local branches, tracks a remote-only branch, and never discards conflicting changes', { skip: !hasGit() && 'git is not installed' }, async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-switch-'))
+  const repo = path.join(root, 'repo')
+  try {
+    await mkdir(repo)
+    git(repo, 'init', '-b', 'main')
+    git(repo, 'config', 'core.autocrlf', 'false')
+    await writeFile(path.join(repo, 'shared.txt'), 'main\n')
+    git(repo, 'add', '-A')
+    commit(repo, 'main')
+    git(repo, 'branch', 'feature/x')
+    git(repo, 'switch', '-c', 'other')
+    await writeFile(path.join(repo, 'shared.txt'), 'other\n')
+    git(repo, 'add', 'shared.txt')
+    commit(repo, 'other')
+    git(repo, 'switch', 'main')
+    git(repo, 'remote', 'add', 'origin', path.join(root, 'remote.git'))
+    git(repo, 'update-ref', 'refs/remotes/origin/remote-only', 'HEAD')
+
+    const local = await switchBranch(repo, 'refs/heads/feature/x')
+    assert.deepEqual(local, { kind: 'switched', branch: 'feature/x', ref: 'refs/heads/feature/x', tracking: false })
+    assert.equal((await inspectGitStatus(repo)).branch, 'feature/x')
+
+    const back = await switchBranch(repo, 'refs/heads/main')
+    assert.equal(back.kind, 'switched')
+    assert.equal((await inspectGitStatus(repo)).branch, 'main')
+
+    const remote = await switchBranch(repo, 'refs/remotes/origin/remote-only')
+    assert.equal(remote.kind, 'switched')
+    assert.equal(remote.branch, 'remote-only')
+    assert.equal(remote.tracking, true)
+    assert.equal((await inspectGitStatus(repo)).branch, 'remote-only')
+    assert.equal(git(repo, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'), 'origin/remote-only')
+
+    // Now that the local tracking branch exists, selecting the remote ref again is refused clearly.
+    const exists = await switchBranch(repo, 'refs/remotes/origin/remote-only')
+    assert.equal(exists.kind, 'error')
+    assert.equal(exists.code, 'switch-local-exists')
+
+    const missing = await switchBranch(repo, 'refs/heads/does-not-exist')
+    assert.equal(missing.code, 'switch-branch-not-found')
+    const invalid = await switchBranch(repo, 'HEAD')
+    assert.equal(invalid.code, 'switch-invalid-branch')
+
+    // Uncommitted work conflicting with the target branch must block the switch and remain intact.
+    await switchBranch(repo, 'refs/heads/main')
+    await writeFile(path.join(repo, 'shared.txt'), 'dirty main\n')
+    const blocked = await switchBranch(repo, 'refs/heads/other')
+    assert.equal(blocked.kind, 'error')
+    assert.equal(blocked.code, 'switch-failed')
+    assert.match(blocked.message, /overwritten by checkout|local changes/i)
+    assert.equal((await inspectGitStatus(repo)).branch, 'main')
+    assert.equal(await readFileDiff(repo, 'shared.txt').then(result => result.kind), 'diff')
+    assert.match(git(repo, 'diff', '--', 'shared.txt'), /\+dirty main/)
+    assert.equal(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main')
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 })
   }
