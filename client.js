@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-branch-status',
+  id: 'dsh-branchdock',
   factory(require) {
     var module = { exports: {} }
     var exports = module.exports
@@ -7,14 +7,14 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const { useState, useEffect, useLayoutEffect, useRef } = React
 
-    const NS = 'dsh-branch-status'
-    const SLOT_ID = 'dsh-branch-status'
-    const ENDPOINT = '/dsh-branch-status/status'
-    const BRANCHES_ENDPOINT = '/dsh-branch-status/branches'
-    const CHANGES_ENDPOINT = '/dsh-branch-status/changes'
-    const DIFF_ENDPOINT = '/dsh-branch-status/diff'
-    const WORKTREE_ENDPOINT = '/dsh-branch-status/worktree'
-    const SWITCH_ENDPOINT = '/dsh-branch-status/switch'
+    const NS = 'dsh-branchdock'
+    const SLOT_ID = 'dsh-branchdock'
+    const ENDPOINT = '/dsh-branchdock/status'
+    const BRANCHES_ENDPOINT = '/dsh-branchdock/branches'
+    const CHANGES_ENDPOINT = '/dsh-branchdock/changes'
+    const DIFF_ENDPOINT = '/dsh-branchdock/diff'
+    const WORKTREE_ENDPOINT = '/dsh-branchdock/worktree'
+    const SWITCH_ENDPOINT = '/dsh-branchdock/switch'
     const POLL_MS = 15000
     const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
 
@@ -2241,7 +2241,7 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       ctx.effect(
         () => ctx.locale.register(NS, { zh, en }),
-        'dsh-branch-status: dictionaries',
+        'dsh-branchdock: dictionaries',
       )
 
       ctx.effect(
@@ -2260,7 +2260,7 @@ window.__ModuleLoader__.load({
             BranchBadge,
           ),
         ),
-        'dsh-branch-status: new-session branch badge',
+        'dsh-branchdock: new-session branch dock',
       )
     }
 

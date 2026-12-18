@@ -1,7 +1,7 @@
 {
-  "name": "dsh-branch-status",
-  "version": "0.3.1",
-  "description": "Show the current Git branch on the DSH New Session screen, inspect uncommitted changes, switch branches, and start the session in a new Git worktree.",
+  "name": "dsh-branchdock",
+  "version": "0.4.0",
+  "description": "Branch Dock — a compact Git dock on the DSH New Session screen: branch status, one-click branch switching, read-only change diffs, and new-worktree creation.",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -12,19 +12,20 @@
     "worktree",
     "git-switch",
     "checkout",
+    "branchdock",
     "diff",
     "new-session",
     "plugin"
   ],
   "author": "wandaiqiange",
   "license": "MIT",
-  "homepage": "https://github.com/wandaiqiange/dsh-branch-status#readme",
+  "homepage": "https://github.com/wandaiqiange/dsh-branchdock#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wandaiqiange/dsh-branch-status.git"
+    "url": "git+https://github.com/wandaiqiange/dsh-branchdock.git"
   },
   "bugs": {
-    "url": "https://github.com/wandaiqiange/dsh-branch-status/issues"
+    "url": "https://github.com/wandaiqiange/dsh-branchdock/issues"
   },
   "type": "module",
   "main": "./index.js",

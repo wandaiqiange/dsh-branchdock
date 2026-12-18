@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "New-session branch badge",
+    "title": "Branch Dock",
     "description": "Shows the current Git branch, uncommitted changes and ahead/behind counts while composing a New Session. Click the badge for details, read-only diffs, switching the project's checkout to another branch, or creating a new branch and linked worktree from a chosen base. Branch switching never discards uncommitted changes and no model request is made."
   }
 }

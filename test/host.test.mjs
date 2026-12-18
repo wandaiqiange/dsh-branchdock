@@ -94,7 +94,7 @@ test('invalid session ids and unknown routes are rejected before any inspection'
   assert.equal((await resource(request(`${STATUS_PATH}?sessionId=..%2Fsecret`))).status, 400)
   assert.equal((await resource(request(`${STATUS_PATH}?sessionId=`))).status, 400)
   assert.equal((await resource(request(`${STATUS_PATH}?sessionId=${'a'.repeat(201)}`))).status, 400)
-  const unknown = await resource(request('/dsh-branch-status/other?sessionId=s1'))
+  const unknown = await resource(request('/dsh-branchdock/other?sessionId=s1'))
   assert.equal(unknown.status, 404)
   assert.equal((await unknown.json()).error.code, 'not-found')
   assert.equal(calls, 0)
@@ -150,7 +150,7 @@ test('the Host plugin wires the exact authenticated-by-default route and removes
   const sessions = new Map([
     ['s1', { id: 's1', cwd: os.tmpdir() }],
     ['remote', { id: 'remote', cwd: '/remote/project', remote: true }],
-    ['missing-dir', { id: 'missing-dir', cwd: os.tmpdir() + '/dsh-branch-status-missing-dir-' + process.pid + '-' + Date.now() }],
+    ['missing-dir', { id: 'missing-dir', cwd: os.tmpdir() + '/dsh-branchdock-missing-dir-' + process.pid + '-' + Date.now() }],
   ])
   const routes = new Map()
   const disposers = []

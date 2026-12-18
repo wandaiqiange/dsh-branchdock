@@ -116,7 +116,7 @@ test('inspectGitStatus reports an error, not a non-Git directory, for a missing 
 })
 
 test('inspectGitStatus reports a missing directory as an error rather than rejecting', async () => {
-  const missing = path.join(os.tmpdir(), `dsh-branch-status-missing-${process.pid}-${Date.now()}`)
+  const missing = path.join(os.tmpdir(), `dsh-branchdock-missing-${process.pid}-${Date.now()}`)
   const result = await inspectGitStatus(missing)
   assert.equal(result.kind, 'error')
   assert.equal(result.code, 'directory-missing')
@@ -127,7 +127,7 @@ test('inspectGitStatus reports a missing directory as an error rather than rejec
 })
 
 test('real repositories: branch, dirty counts, switch, detached HEAD, worktree and non-Git directory', { skip: !hasGit() && 'git is not installed' }, async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branchdock-'))
   const repo = path.join(root, 'main-repo')
   const bare = path.join(root, 'remote.git')
   const other = path.join(root, 'other-clone')
@@ -233,7 +233,7 @@ test('real repositories: branch, dirty counts, switch, detached HEAD, worktree a
 })
 
 test('runGit refuses to inherit a GIT_DIR that points elsewhere', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-env-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branchdock-env-'))
   const repo = path.join(root, 'repo')
   const other = path.join(root, 'other')
   try {
@@ -311,7 +311,7 @@ test('parseBranchRefs separates local and remote branches and drops symbolic ref
 })
 
 test('real repositories: branches, working tree file list and read-only diffs', { skip: !hasGit() && 'git is not installed' }, async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-changes-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branchdock-changes-'))
   const repo = path.join(root, 'repo')
   const plain = path.join(root, 'plain')
   try {
@@ -392,7 +392,7 @@ test('real repositories: branches, working tree file list and read-only diffs', 
 })
 
 test('real repositories: switchBranch switches local branches, tracks a remote-only branch, and never discards conflicting changes', { skip: !hasGit() && 'git is not installed' }, async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branch-status-switch-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-branchdock-switch-'))
   const repo = path.join(root, 'repo')
   try {
     await mkdir(repo)

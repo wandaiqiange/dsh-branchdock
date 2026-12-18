@@ -1,5 +1,5 @@
 /**
- * dsh-branch-status — Host half.
+ * dsh-branchdock — Host half.
  *
  * Read-only JSON endpoints for the New Session badge: checkout status, branch
  * list, working-tree change list, and one changed file's diff. A POST endpoint
@@ -25,18 +25,18 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-export const name = 'dsh-branch-status'
+export const name = 'dsh-branchdock'
 
 /** Session storage and the committed working directory of each Session. */
 export const inject = ['sessions', 'workingDirectory']
 
 /** Exact paths registered on the DSH web server. */
-export const STATUS_PATH = '/dsh-branch-status/status'
-export const BRANCHES_PATH = '/dsh-branch-status/branches'
-export const CHANGES_PATH = '/dsh-branch-status/changes'
-export const DIFF_PATH = '/dsh-branch-status/diff'
-export const WORKTREE_PATH = '/dsh-branch-status/worktree'
-export const SWITCH_PATH = '/dsh-branch-status/switch'
+export const STATUS_PATH = '/dsh-branchdock/status'
+export const BRANCHES_PATH = '/dsh-branchdock/branches'
+export const CHANGES_PATH = '/dsh-branchdock/changes'
+export const DIFF_PATH = '/dsh-branchdock/diff'
+export const WORKTREE_PATH = '/dsh-branchdock/worktree'
+export const SWITCH_PATH = '/dsh-branchdock/switch'
 
 const DEFAULT_CACHE_TTL_MS = 1500
 const MAX_CACHE_ENTRIES = 200
@@ -665,27 +665,27 @@ export function apply(ctx, config = {}) {
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: STATUS_PATH, resource: statusResource }),
-      'dsh-branch-status: read-only git status endpoint',
+      'dsh-branchdock: read-only git status endpoint',
     )
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: BRANCHES_PATH, resource: branchesResource }),
-      'dsh-branch-status: read-only branch list endpoint',
+      'dsh-branchdock: read-only branch list endpoint',
     )
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: CHANGES_PATH, resource: changesResource }),
-      'dsh-branch-status: read-only working tree changes endpoint',
+      'dsh-branchdock: read-only working tree changes endpoint',
     )
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: DIFF_PATH, resource: diffResource }),
-      'dsh-branch-status: read-only file diff endpoint',
+      'dsh-branchdock: read-only file diff endpoint',
     )
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: WORKTREE_PATH, handler: worktreeHandler }),
-      'dsh-branch-status: worktree creation endpoint',
+      'dsh-branchdock: worktree creation endpoint',
     )
     webCtx.effect(
       () => webCtx.webServer.register({ kind: 'exact', path: SWITCH_PATH, handler: switchHandler }),
-      'dsh-branch-status: branch switch endpoint',
+      'dsh-branchdock: branch switch endpoint',
     )
   })
 }

@@ -4,5 +4,5 @@
 #   timeoutMs: 5000
 #   cacheTtlMs: 1500
 - insert:
-    - id: dsh-branch-status
-      name: dsh-branch-status
+    - id: dsh-branchdock
+      name: dsh-branchdock

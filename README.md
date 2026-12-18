@@ -1,6 +1,6 @@
-# dsh-branch-status
+# 分支坞 · dsh-branchdock
 
-在 DeepSeek Harness（DSH）的**新建会话**页直接显示当前工作区的 Git 分支；点开徽标可以查看仓库、上游与本地改动，查看改动文件的只读 diff，**把当前工程切换到另一个分支**，或基于所选基分支**新建一条分支和 worktree 并立即在新检出中开始会话**。
+**分支坞（dsh-branchdock）** 是 DeepSeek Harness（DSH）新建会话页上的一个 Git 小坞：直接显示当前工作区的 Git 分支；点开后可以看仓库、上游与本地改动，查看改动文件的只读 diff，**一键把当前工程切换到另一个分支**，或基于所选基分支**新建一条分支和 worktree 并立即在新检出中开始会话**。
 
 *Git branch badge for the DSH New Session screen: see the current branch and uncommitted changes at a glance, inspect read-only diffs, switch to another branch, or create a new branch + linked worktree before the first message. No model request is made.*
 
@@ -73,10 +73,10 @@
 ### 从源码目录安装
 
 ```powershell
-git clone https://github.com/wandaiqiange/dsh-branch-status.git
+git clone https://github.com/wandaiqiange/dsh-branchdock.git
 ```
 
-打开 DSH 的 **插件 → 添加插件**，选择克隆下来的 `dsh-branch-status` 目录；安装后在插件页确认 **新建会话分支徽标** 处于启用状态。重新打开一个新建会话并选择一个 Git 工程的工作区即可看到徽标。
+打开 DSH 的 **插件 → 添加插件**，选择克隆下来的 `dsh-branchdock` 目录；安装后在插件页确认 **分支坞** 处于启用状态。重新打开一个新建会话并选择一个 Git 工程的工作区即可看到徽标。
 
 ### 通过插件索引安装（发现）
 
@@ -84,8 +84,8 @@ DSH 的插件“发现”页使用用户自行添加的 JSON 索引源，没有�
 
 1. 在 DSH 的 **插件 → 实验性插件** 中启用 **自定义插件索引**；
 2. 打开 **发现 → 添加索引源**，填入：
-   `https://raw.githubusercontent.com/wandaiqiange/dsh-branch-status/main/market/index.json`
-3. 在索引中搜索 **新建会话分支徽标**（或 `dsh-branch-status`）并安装。
+   `https://raw.githubusercontent.com/wandaiqiange/dsh-branchdock/main/market/index.json`
+3. 在索引中搜索 **分支坞**（或 `dsh-branchdock`）并安装。
 
 索引中的版本指向本仓库某个具体的 Git 提交，安装不需要 npm 发布，也不需要预先克隆。GitHub 的仓库 topics 与 `package.json` 的 `keywords` 便于在 GitHub 上被搜索到，但 DSH 插件页不会仅凭 topics 自动发现插件——要出现在“发现”页，需要添加上面的索引源（或你所在的团队/社区索引）。
 
@@ -94,7 +94,7 @@ DSH 的插件“发现”页使用用户自行添加的 JSON 索引源，没有�
 在 profile 的 `cordis.patch.yml` 中覆盖插件的行配置：
 
 ```yaml
-- id: dsh-branch-status
+- id: dsh-branchdock
   config:
     gitCommand: git   # Git 可执行文件；默认使用 PATH 中的 git
     timeoutMs: 5000   # 单次 Git 查询的超时（毫秒）
@@ -109,7 +109,7 @@ DSH 的 `worktrees` 服务内部用 `node` 分配目录。某些 Desktop 安装�
 
 | 文件 | 作用 |
 | --- | --- |
-| [`index.js`](index.js) | Host 插件：注册 `GET /dsh-branch-status/status`、`/branches`、`/changes`、`/diff` 与 `POST /worktree`、`/switch`；所有端点只接受 DSH 会话 id，由 Host 从 `workingDirectory` 解析该会话真正的目录 |
+| [`index.js`](index.js) | Host 插件：注册 `GET /dsh-branchdock/status`、`/branches`、`/changes`、`/diff` 与 `POST /worktree`、`/switch`；所有端点只接受 DSH 会话 id，由 Host 从 `workingDirectory` 解析该会话真正的目录 |
 | [`git.js`](git.js) | Git 查询与解析：`status --porcelain=v2`、分支列表、改动文件列表、逐文件 diff，以及带校验的 `git switch` |
 | [`client.js`](client.js) | 注册到 `conversation.hero.options` 插槽的徽标、详情浮层、改动/差异视图、切换分支与工作树表单 |
 | [`locale/`](locale/) | 插件页的中英文标题与说明 |
