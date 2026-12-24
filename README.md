@@ -188,7 +188,7 @@ Client (新建会话页 slot) ── HTTP GET/POST ──▶ Host 插件 ──�
 | [`git.js`](git.js) | Git 查询与解析：`status --porcelain=v2`、分支列表、改动文件列表、逐文件 diff，以及带校验的 `git switch` |
 | [`client.js`](client.js) | 注册到 `conversation.hero.options` 插槽的徽标、详情浮层、改动/差异视图、分支列表与工作树表单 |
 | [`locale/`](locale/) | 插件页的中英文标题与说明（分支坞 / Branch Dock） |
-| [`market/index.json`](market/index.json) | 可选的插件市场索引（`dsh-branchdock` 0.4.0） |
+| [`market/index.json`](market/index.json) | 可选的插件市场索引（`dsh-branchdock` 0.5.0-alpha.1） |
 | [`test/`](test/) | 解析、真实仓库集成（切换分支/冲突拒绝/跟踪分支）、HTTP 契约、switch/worktree 处理器与插件接线测试 |
 | [`package.json`](package.json) | bundle 与 Web Client 清单、版本与兼容范围 |
 | [`cordis.patch.yml`](cordis.patch.yml) | 把 Host 插件行插入 DSH profile 的补丁 |

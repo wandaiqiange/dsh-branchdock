@@ -27,6 +27,18 @@
       },
       "versions": [
         {
+          "version": "0.5.0-alpha.1",
+          "publishTimestamp": 1798080077,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/wandaiqiange/dsh-branchdock",
+            "commit": "f2ee820ff55a0732ef8a37ef39a8544291e62110"
+          },
+          "engines": {
+            "dsh": "^0.4.0-alpha.1"
+          }
+        },
+        {
           "version": "0.4.0",
           "publishTimestamp": 1797574331,
           "source": {
