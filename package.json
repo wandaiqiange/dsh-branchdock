@@ -1,6 +1,6 @@
 {
   "name": "dsh-branchdock",
-  "version": "0.4.0",
+  "version": "0.5.0-alpha.1",
   "description": "Branch Dock — a compact Git dock on the DSH New Session screen: branch status, one-click branch switching, read-only change diffs, and new-worktree creation.",
   "keywords": [
     "dsh-plugin",
@@ -50,7 +50,7 @@
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.3.0-rc.2 <0.4.0-0"
+    "dsh": "^0.4.0-alpha.1"
   },
   "dsh": {
     "bundle": {
@@ -66,7 +66,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/git.test.mjs test/host.test.mjs",
-    "check": "node --check index.js && node --check git.js && node --check client.js && node --test test/git.test.mjs test/host.test.mjs"
+    "test": "node --test test/git.test.mjs test/host.test.mjs test/client.test.mjs",
+    "check": "node --check index.js && node --check git.js && node --check client.js && node --test test/git.test.mjs test/host.test.mjs test/client.test.mjs"
   }
 }

@@ -6,7 +6,7 @@
 
 *English: a compact Git dock for the DSH New Session screen — see the current branch and uncommitted changes, search and switch branches in one click, inspect read-only file diffs, and create a new branch + linked worktree before the first message. No model request is made.*
 
-`DSH ≥ 0.3.0-rc.2 < 0.4.0-0` · `Git ≥ 2.23` · `MIT` · 无运行时依赖
+`DSH ^0.4.0-alpha.1` · `Git ≥ 2.23` · `MIT` · 无运行时依赖
 
 <a id="toc"></a>
 ## 🧭 目录
@@ -75,7 +75,7 @@
 
 **环境要求**
 
-- 🧩 DSH `>=0.3.0-rc.2 <0.4.0-0`
+- 🧩 DSH `^0.4.0-alpha.1`（当前适配 `0.4.0-alpha.1`）
 - 🌿 本机有可用的 `git`（支持 `git switch`，建议 ≥ 2.23）
 - 🌳 要用「新建工作树」：profile 需启用 DSH 实验性工作树服务（`@deepseek-ai/dsh-experimental-tool-worktree` 或包含它的 bundle）
 
@@ -230,7 +230,7 @@ Client (新建会话页 slot) ── HTTP GET/POST ──▶ Host 插件 ──�
 node --check index.js
 node --check git.js
 node --check client.js
-node --test test/git.test.mjs test/host.test.mjs
+node --test test/git.test.mjs test/host.test.mjs test/client.test.mjs
 ```
 
 需要 Node 与 `git`；集成测试在临时目录创建仓库、分支与 worktree，并在结束时清理。
